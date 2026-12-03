@@ -1,0 +1,27 @@
+@model HorarioOdontologo
+@{ var nuevo = Model.Id_Horario == 0; ViewData["Title"] = nuevo ? "Nuevo horario" : "Editar horario"; var odos = (List<Odontologo>)ViewBag.Odontologos; }
+<div class="encabezado"><h1>@ViewData["Title"]</h1><a asp-action="Index" class="btn btn-outline-secondary">Volver</a></div>
+<div class="card" style="max-width:640px"><div class="card-body"><form method="post">
+    <input type="hidden" asp-for="Id_Horario" />
+    <div class="mb-3"><label class="form-label">Odontólogo *</label><select asp-for="Id_Usuario" class="form-select" required>
+        <option value="">-- Seleccione --</option>@foreach (var o in odos) { <option value="@o.Id_Usuario">@o.NombreCompleto (@o.Especialidades)</option> }</select></div>
+    @if (nuevo)
+    {
+        <label class="form-label">Días de atención *</label>
+        <div class="mb-3">@for (byte d = 1; d <= 7; d++) {
+            <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="dias" value="@d" id="d@(d)" @(d <= 5 ? "checked" : "") /><label class="form-check-label" for="d@(d)">@HorarioOdontologo.Dias[d]</label></div> }
+        </div>
+        <input type="hidden" asp-for="Dia_Semana" />
+    }
+    else
+    {
+        <div class="mb-3"><label class="form-label">Día</label><select asp-for="Dia_Semana" class="form-select">@for (byte d = 1; d <= 7; d++) { <option value="@d">@HorarioOdontologo.Dias[d]</option> }</select></div>
+    }
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label">Desde *</label><input asp-for="Hora_Inicio" type="time" class="form-control" min="07:00" max="21:00" required /></div>
+        <div class="col-md-4"><label class="form-label">Hasta *</label><input asp-for="Hora_Fin" type="time" class="form-control" min="07:00" max="21:00" required /></div>
+        <div class="col-md-4"><label class="form-label">Duración del turno (min)</label><input asp-for="Duracion_Turno" type="number" min="10" max="240" step="5" class="form-control" /></div>
+    </div>
+    <div class="form-text">La clínica atiende de 07:00 a 21:00. Turno estándar: 20 minutos (08:00 a 12:00 = 12 turnos). Para consultas largas se agregan turnos adicionales a la cita.</div>
+    <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Guardar</button>
+</form></div></div>

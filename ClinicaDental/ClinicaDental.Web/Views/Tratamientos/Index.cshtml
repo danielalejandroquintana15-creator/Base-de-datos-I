@@ -1,0 +1,14 @@
+@model List<Tratamiento>
+@{ ViewData["Title"] = "Tratamientos"; var esp = (List<Especialidad>)ViewBag.Especialidades; int? sel = ViewBag.IdEspecialidad; }
+<div class="encabezado"><h1><i class="bi bi-clipboard2-pulse"></i> Tratamientos y costos</h1><a asp-action="Formulario" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo</a></div>
+<form method="get" class="mb-3" style="max-width:360px"><select name="idEspecialidad" class="form-select" onchange="this.form.submit()">
+    <option value="">Todas las especialidades</option>
+    @foreach (var e in esp) { <option value="@e.Id_Especialidad" selected="@(sel == e.Id_Especialidad)">@e.Nombre</option> }
+</select></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Tratamiento</th><th>Especialidad</th><th class="text-end">Costo</th><th>¿Por pieza?</th><th class="text-center">Turnos extra</th><th>Estado</th><th></th></tr></thead>
+    <tbody>@foreach (var t in Model) {
+        <tr><td><div class="fw-semibold">@t.Nombre</div><div class="small text-muted">@t.Descripcion</div></td><td>@t.Especialidad</td>
+            <td class="text-end">@t.Costo.Bs()</td><td>@(t.Requiere_Pieza ? "Sí" : "General")</td><td class="text-center">@(t.Turnos_Sugeridos > 0 ? "+" + t.Turnos_Sugeridos : "—")</td><td><partial name="_Estado" model="t.Estado" /></td>
+            <td><a asp-action="Formulario" asp-route-id="@t.Id_Tratamiento" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a></td></tr> }
+    </tbody></table></div></div>

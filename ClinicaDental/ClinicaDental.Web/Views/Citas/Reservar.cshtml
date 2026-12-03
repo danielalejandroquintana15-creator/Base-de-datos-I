@@ -1,0 +1,166 @@
+@model ReservarCitaVM
+@{
+    var repro = Model.Id_Cita_Reprogramar.HasValue;
+    ViewData["Title"] = repro ? "Reprogramar cita" : "Reservar cita";
+}
+<div class="encabezado"><h1><i class="bi bi-calendar-plus"></i> @ViewData["Title"]</h1><a asp-action="Index" class="btn btn-outline-secondary">Volver a la agenda</a></div>
+@if (repro && Model.CitaOriginal != null)
+{
+    <div class="alert alert-info">Cita actual: <b>@Model.CitaOriginal.Fecha.Fecha() @Model.CitaOriginal.Hora.Hm()</b> con @Model.CitaOriginal.Odontologo (@Model.CitaOriginal.Consultorio). Al reprogramar, la cita actual queda cancelada con el motivo "Reprogramada" y se crea la nueva.</div>
+}
+<form method="post" asp-action="@(repro ? "Reprogramar" : "Reservar")" id="frmCita">
+<input type="hidden" asp-for="Id_Cita_Reprogramar" />
+<div class="row g-3">
+<div class="col-lg-5">
+    <div class="card"><div class="card-body">
+        <h2 class="h6 text-primary">1. Paciente</h2>
+        <input type="hidden" asp-for="Id_Paciente" id="idPaciente" />
+        @if (repro) { <div class="form-control bg-light">@Model.PacienteTexto</div> }
+        else
+        {
+            <div class="position-relative">
+                <input class="form-control" id="buscarPaciente" placeholder="Escriba nombre o CI..." value="@Model.PacienteTexto" autocomplete="off" />
+                <div class="list-group position-absolute w-100 shadow" id="resultados" style="z-index:10"></div>
+            </div>
+            <div class="small mt-1">¿Paciente nuevo? <a asp-controller="Pacientes" asp-action="Formulario">Registrarlo</a></div>
+        }
+        <div id="avisoDeuda" class="alert alert-warning py-2 mt-2 mb-0 @(Model.SaldoPaciente > 0 ? "" : "d-none")">
+            <i class="bi bi-exclamation-triangle"></i> El paciente tiene un <b>saldo pendiente de <span id="saldoDeuda">@Model.SaldoPaciente.Bs()</span></b>.
+            <a id="lnkDeuda" href="@(Model.Id_Paciente > 0 ? Url.Action("EstadoCuenta", "Pacientes", new { id = Model.Id_Paciente }) : "#")" target="_blank">Ver estado de cuenta</a>
+        </div>
+        <h2 class="h6 text-primary mt-4">2. Especialidad</h2>
+        <select asp-for="Id_Especialidad" class="form-select" id="especialidad" disabled="@repro">
+            <option value="">-- Seleccione --</option>
+            @foreach (var e in Model.Especialidades) { <option value="@e.Id_Especialidad" data-costo="@e.Costo_Consulta">@e.Nombre (consulta @e.Costo_Consulta.Bs())</option> }
+        </select>
+        @if (repro) { <input type="hidden" asp-for="Id_Especialidad" /> }
+        <h2 class="h6 text-primary mt-4">3. Odontólogo</h2>
+        <select asp-for="Id_Odontologo" class="form-select" id="odontologo" data-inicial="@Model.Id_Odontologo"><option value="">-- Primero elija la especialidad --</option></select>
+        <h2 class="h6 text-primary mt-4">Motivo de la consulta</h2>
+        <textarea asp-for="Motivo" class="form-control" rows="2" minlength="5" maxlength="250" placeholder="Dolor en muela, control, limpieza..." readonly="@repro"></textarea>
+
+        <h2 class="h6 text-primary mt-4">Turnos adicionales <span class="fw-normal text-muted small">(consultas largas: endodoncia, cirugía...)</span></h2>
+        <div class="small text-muted mb-2">Cada turno dura 20 min. Los turnos adicionales se reservan seguidos, después de la cita, y quedan registrados como parte de ella (no se cobran aparte).</div>
+        @if (!repro)
+        {
+            <select id="tratPrevisto" class="form-select form-select-sm mb-2"><option value="">Tratamiento previsto (opcional, sugiere turnos)...</option></select>
+        }
+        <div class="row g-2">
+            <div class="col-4"><label class="form-label small mb-0" for="turnosAd">Turnos extra</label>
+                <input asp-for="Turnos_Adicionales" id="turnosAd" type="number" min="0" max="6" class="form-control" readonly="@repro" /></div>
+            <div class="col-8"><label class="form-label small mb-0" for="motivoAd">Motivo del tiempo adicional</label>
+                <input asp-for="Motivo_Adicional" id="motivoAd" class="form-control" maxlength="250" placeholder="Tiempo adicional por endodoncia" readonly="@repro" /></div>
+        </div>
+        @if (repro && Model.Turnos_Adicionales > 0) { <div class="small text-info mt-1">Los @Model.Turnos_Adicionales turno(s) adicional(es) de esta cita se moverán con ella.</div> }
+    </div></div>
+</div>
+<div class="col-lg-7">
+    <div class="card"><div class="card-body">
+        <h2 class="h6 text-primary">4. Fecha y horario disponible</h2>
+        <input asp-for="Fecha" type="date" class="form-control mb-3" id="fecha" style="max-width:220px" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.Fecha.ToString("yyyy-MM-dd")" />
+        <input type="hidden" asp-for="Hora" id="hora" />
+        <div id="turnos" class="d-flex flex-wrap gap-2"><span class="text-muted small">Seleccione odontólogo y fecha para ver los turnos libres.</span></div>
+        <h2 class="h6 text-primary mt-4">5. Consultorio</h2>
+        <select asp-for="Id_Consultorio" class="form-select" id="consultorio" style="max-width:320px"><option value="">-- Elija un horario --</option></select>
+        <hr />
+        <div class="d-flex justify-content-between align-items-center">
+            <div id="resumen" class="small text-muted"></div>
+            <button class="btn btn-primary btn-lg" id="btnGuardar" disabled><i class="bi bi-check2-circle"></i> @(repro ? "Reprogramar" : "Reservar cita")</button>
+        </div>
+        <div class="small text-muted mt-2">El cobro no se hace al reservar: se cobra al terminar la atención (consulta + tratamientos).</div>
+    </div></div>
+</div>
+</div>
+</form>
+@section Scripts {
+<script>
+const excluir = '@(Model.Id_Cita_Reprogramar?.ToString() ?? "")';
+const $ = id => document.getElementById(id);
+let duracion = 20;
+const adicionales = () => Math.max(0, Math.min(6, parseInt($('turnosAd').value || '0')));
+function validar() {
+    $('btnGuardar').disabled = !($('idPaciente').value > 0 && $('especialidad').value && $('odontologo').value && $('hora').value && $('consultorio').value);
+    const o = $('odontologo').selectedOptions[0], e = $('especialidad').selectedOptions[0];
+    let fin = '';
+    if ($('hora').value) { const [h, m] = $('hora').value.split(':').map(Number); const t = h * 60 + m + duracion * (1 + adicionales()); fin = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+    $('resumen').innerHTML = $('hora').value ? `${$('fecha').value.split('-').reverse().join('/')} de <b>${$('hora').value}</b> a <b>${fin}</b>${adicionales() ? ` (1 turno + ${adicionales()} adicional(es))` : ''} · ${o?.text || ''} · Consulta: <b>${clinica.bs(e?.dataset.costo)}</b>` : '';
+}
+async function cargarOdontologos() {
+    const sel = $('odontologo'); const ini = sel.dataset.inicial; sel.innerHTML = '<option value="">-- Seleccione --</option>';
+    if (!$('especialidad').value) return;
+    const lista = await (await fetch(`@Url.Action("Odontologos")?idEspecialidad=${$('especialidad').value}`)).json();
+    if (lista.length === 0) sel.innerHTML = '<option value="">No hay odontólogos con esta especialidad</option>';
+    lista.forEach(o => sel.add(new Option(o.nombre, o.id, false, String(o.id) === ini)));
+    sel.dataset.inicial = '';
+    cargarTratamientos();
+    cargarTurnos();
+}
+async function cargarTurnos() {
+    $('hora').value = ''; $('consultorio').innerHTML = '<option value="">-- Elija un horario --</option>';
+    const cont = $('turnos');
+    if (!$('odontologo').value || !$('fecha').value) { validar(); return; }
+    cont.innerHTML = '<span class="text-muted small">Cargando...</span>';
+    const turnos = await (await fetch(`@Url.Action("Turnos")?idOdontologo=${$('odontologo').value}&fecha=${$('fecha').value}&excluir=${excluir}&adicionales=${adicionales()}`)).json();
+    cont.innerHTML = turnos.length ? '' : `<div class="alert alert-warning w-100 mb-0">No hay turnos libres para ese odontólogo en esa fecha${adicionales() ? ` con ${adicionales()} turno(s) adicional(es) seguidos` : ''} (no atiende ese día o la agenda está llena).</div>`;
+    turnos.forEach(t => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline-primary turno';
+        b.textContent = t.hora; b.title = `${t.duracion * (1 + adicionales())} min · ${t.libres} consultorio(s) libre(s)`;
+        b.onclick = () => { cont.querySelectorAll('.turno').forEach(x => x.classList.remove('active')); b.classList.add('active'); $('hora').value = t.hora; duracion = t.duracion; cargarConsultorios(); };
+        cont.appendChild(b);
+    });
+    validar();
+}
+async function cargarConsultorios() {
+    const sel = $('consultorio'); sel.innerHTML = '';
+    const lista = await (await fetch(`@Url.Action("Consultorios")?fecha=${$('fecha').value}&hora=${$('hora').value}&duracion=${duracion * (1 + adicionales())}&excluir=${excluir}`)).json();
+    lista.forEach((c, i) => sel.add(new Option(c.nombre, c.id, i === 0, i === 0)));
+    validar();
+}
+$('especialidad').addEventListener('change', cargarOdontologos);
+$('odontologo').addEventListener('change', cargarTurnos);
+$('fecha').addEventListener('change', cargarTurnos);
+$('consultorio').addEventListener('change', validar);
+$('turnosAd').addEventListener('change', () => {
+    if (adicionales() > 0 && !$('motivoAd').value) $('motivoAd').value = 'Tiempo adicional por tratamiento';
+    cargarTurnos();
+});
+async function cargarTratamientos() {
+    const sel = $('tratPrevisto'); if (!sel) return;
+    sel.innerHTML = '<option value="">Tratamiento previsto (opcional, sugiere turnos)...</option>';
+    if (!$('especialidad').value) return;
+    const lista = await (await fetch(`@Url.Action("TratamientosSugeridos")?idEspecialidad=${$('especialidad').value}`)).json();
+    lista.forEach(t => { const op = new Option(t.nombre + (t.turnos ? ` (+${t.turnos} turno${t.turnos > 1 ? 's' : ''})` : ''), t.id); op.dataset.turnos = t.turnos; op.dataset.nombre = t.nombre; sel.add(op); });
+}
+const tp = $('tratPrevisto');
+if (tp) tp.addEventListener('change', () => {
+    const op = tp.selectedOptions[0];
+    if (!op || !op.value) return;
+    $('turnosAd').value = op.dataset.turnos || 0;
+    $('motivoAd').value = Number(op.dataset.turnos) > 0 ? `Tiempo adicional por ${op.dataset.nombre.toLowerCase()}` : '';
+    cargarTurnos();
+});
+function avisoDeuda(saldo, id) {
+    $('avisoDeuda').classList.toggle('d-none', !(saldo > 0));
+    $('saldoDeuda').textContent = clinica.bs(saldo);
+    $('lnkDeuda').href = `@Url.Action("EstadoCuenta", "Pacientes")/${id}`;
+}
+// autocompletado de paciente
+const bp = $('buscarPaciente');
+if (bp) {
+    let t;
+    bp.addEventListener('input', () => {
+        clearTimeout(t); $('idPaciente').value = 0; $('avisoDeuda').classList.add('d-none'); validar();
+        t = setTimeout(async () => {
+            const r = $('resultados'); r.innerHTML = '';
+            if (bp.value.trim().length < 2) return;
+            const lista = await (await fetch(`@Url.Action("Buscar", "Pacientes")?q=${encodeURIComponent(bp.value)}`)).json();
+            if (!lista.length) r.innerHTML = '<div class="list-group-item small text-muted">Sin resultados</div>';
+            lista.forEach(p => { const a = document.createElement('a'); a.href = '#'; a.className = 'list-group-item list-group-item-action'; a.textContent = p.texto;
+                if (p.saldo > 0) a.innerHTML += ` <span class="badge bg-warning text-dark">Debe ${clinica.bs(p.saldo)}</span>`;
+                a.onclick = ev => { ev.preventDefault(); bp.value = p.texto; $('idPaciente').value = p.id; r.innerHTML = ''; avisoDeuda(p.saldo, p.id); validar(); }; r.appendChild(a); });
+        }, 250);
+    });
+}
+if ($('especialidad').value) cargarOdontologos();
+</script>
+}

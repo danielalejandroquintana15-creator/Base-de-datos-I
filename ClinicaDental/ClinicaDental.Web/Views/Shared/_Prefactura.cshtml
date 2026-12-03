@@ -1,0 +1,16 @@
+@model Prefactura
+<table class="table table-sm align-middle">
+    <thead class="table-light"><tr><th>Concepto</th><th>Pieza</th><th>Cara</th><th class="text-center">Cant.</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr></thead>
+    <tbody>
+        <tr><td>Consulta - @Model.Consulta.Especialidad</td><td></td><td></td><td class="text-center">1</td><td class="text-end">@Model.Costo_Consulta.Bs()</td><td class="text-end">@Model.Costo_Consulta.Bs()</td></tr>
+        @foreach (var d in Model.Detalle)
+        {
+            <tr><td>@d.Tratamiento</td><td>@(d.Pieza_Dental?.ToString() ?? "—")</td><td>@d.Cara</td><td class="text-center">@d.Cantidad</td><td class="text-end">@d.Costo_Unitario.Bs()</td><td class="text-end">@d.Subtotal.Bs()</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr><td colspan="5" class="text-end">Consulta</td><td class="text-end">@Model.Costo_Consulta.Bs()</td></tr>
+        <tr><td colspan="5" class="text-end">Tratamientos</td><td class="text-end">@Model.Total_Tratamientos.Bs()</td></tr>
+        <tr class="fs-5"><th colspan="5" class="text-end">TOTAL A PAGAR</th><th class="text-end">@Model.Total.Bs()</th></tr>
+    </tfoot>
+</table>

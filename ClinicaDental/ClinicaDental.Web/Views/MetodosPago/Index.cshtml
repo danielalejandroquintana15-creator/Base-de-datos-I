@@ -1,0 +1,8 @@
+@model List<MetodoPago>
+@{ ViewData["Title"] = "Métodos de pago"; }
+<div class="encabezado"><h1><i class="bi bi-credit-card"></i> Métodos de pago</h1><a asp-action="Formulario" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo</a></div>
+<div class="card"><table class="table table-hover mb-0"><thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+<tbody>@foreach (var m in Model) {
+    <tr><td class="fw-semibold">@m.Nombre</td><td>@m.Descripcion</td><td><partial name="_Estado" model="m.Estado" /></td>
+        <td><a asp-action="Formulario" asp-route-id="@m.Id_Metodo_Pago" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a></td></tr> }
+</tbody></table></div>

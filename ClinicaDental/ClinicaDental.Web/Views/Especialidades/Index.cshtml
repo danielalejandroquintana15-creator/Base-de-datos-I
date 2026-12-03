@@ -1,0 +1,10 @@
+@model List<Especialidad>
+@{ ViewData["Title"] = "Especialidades"; }
+<div class="encabezado"><h1><i class="bi bi-award"></i> Especialidades</h1><a asp-action="Formulario" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva</a></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Nombre</th><th>Descripción</th><th class="text-end">Costo consulta</th><th class="text-center">Odontólogos</th><th>Estado</th><th></th></tr></thead>
+    <tbody>@foreach (var e in Model) {
+        <tr><td class="fw-semibold">@e.Nombre</td><td class="small">@e.Descripcion</td><td class="text-end">@e.Costo_Consulta.Bs()</td>
+            <td class="text-center">@e.Odontologos</td><td><partial name="_Estado" model="e.Estado" /></td>
+            <td><a asp-action="Formulario" asp-route-id="@e.Id_Especialidad" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a></td></tr> }
+    </tbody></table></div></div>

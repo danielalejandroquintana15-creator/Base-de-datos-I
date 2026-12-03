@@ -1,0 +1,63 @@
+@model HistorialPaciente
+@{
+    var p = Model.Paciente; ViewData["Title"] = "Historial - " + p.NombreCompleto;
+    var citas = (List<Cita>)ViewBag.Citas;
+}
+<div class="encabezado">
+    <h1><i class="bi bi-journal-medical"></i> Historial clínico</h1>
+    <div><button onclick="window.print()" class="btn btn-outline-secondary d-print-none"><i class="bi bi-printer"></i> Imprimir</button>
+         <a asp-action="Index" class="btn btn-outline-secondary d-print-none">Volver</a></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+        <h2 class="h5 mb-1">@p.NombreCompleto</h2>
+        <div class="text-muted small mb-2">CI/NIT @p.CI_NIT · @(p.Edad?.ToString() ?? "?") años · @(p.Sexo == "F" ? "Femenino" : p.Sexo == "M" ? "Masculino" : "")</div>
+        <div class="small"><i class="bi bi-telephone"></i> @p.Telefono &nbsp; <i class="bi bi-envelope"></i> @p.Email</div>
+        <hr />
+        <dl class="small mb-0">
+            <dt>Antecedentes</dt><dd>@(p.Antecedentes ?? "—")</dd>
+            <dt>Alergias</dt><dd class="text-danger fw-semibold">@(p.Alergias ?? "Ninguna registrada")</dd>
+            <dt>Medicamentos</dt><dd>@(p.Medicamentos ?? "—")</dd>
+            <dt>Observaciones</dt><dd>@(p.Observaciones ?? "—")</dd>
+        </dl>
+    </div></div></div>
+    <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Odontograma histórico</h2>
+        @{ var ov = new OdontogramaVM { Id = "odontoHist", EnConsulta = false, Previos = Model.Tratamientos }; }
+        <partial name="_Odontograma" model="ov" />
+    </div></div></div>
+</div>
+
+<div class="card mt-3"><div class="card-body">
+    <h2 class="h6">Consultas</h2>
+    @if (Model.Consultas.Count == 0) { <p class="text-muted mb-0">Aún no tiene consultas.</p> }
+    @foreach (var c in Model.Consultas)
+    {
+        var trats = Model.Tratamientos.Where(t => t.Id_Consulta == c.Id_Consulta).ToList();
+        var diags = Model.Diagnosticos.Where(d => d.Id_Consulta == c.Id_Consulta).ToList();
+        <div class="border rounded p-3 mb-2">
+            <div class="d-flex justify-content-between flex-wrap">
+                <div><b>@c.Fecha.Fecha() @c.Hora.Hm()</b> · @c.Especialidad · Dr(a). @c.Odontologo</div>
+                <div><partial name="_Estado" model="c.Estado" /> <span class="ms-2 small text-muted">Tratamientos:</span> <span class="fw-semibold">@c.Total_Tratamientos.Bs()</span></div>
+            </div>
+            @if (!string.IsNullOrEmpty(c.Motivo)) { <div class="small text-muted">Motivo: @c.Motivo</div> }
+            <div class="small mt-1"><b>Diagnóstico general:</b> @(c.Diagnostico_General ?? "—")</div>
+            @if (diags.Count > 0) { <div class="small"><b>Diagnósticos:</b> @string.Join("; ", diags.Select(d => d.Diagnostico + (d.Pieza_Dental != null ? $" (pieza {d.Pieza_Dental})" : "") + (string.IsNullOrEmpty(d.Observaciones) ? "" : $" - {d.Observaciones}")))</div> }
+            @if (trats.Count > 0)
+            {
+                <table class="table table-sm mt-2 mb-0"><thead><tr><th>Pieza</th><th>Cara</th><th>Tratamiento</th><th>Estado</th><th>Cant.</th><th class="text-end">Subtotal</th><th>Obs.</th></tr></thead><tbody>
+                @foreach (var t in trats) { <tr><td>@(t.Pieza_Dental?.ToString() ?? "General")</td><td>@t.Cara</td><td>@t.Tratamiento</td><td>@t.Estado</td><td>@t.Cantidad</td><td class="text-end">@t.Subtotal.Bs()</td><td class="small">@t.Observaciones</td></tr> }
+                </tbody></table>
+            }
+        </div>
+    }
+</div></div>
+
+<div class="card mt-3"><div class="card-body">
+    <h2 class="h6">Citas</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Fecha</th><th>Hora</th><th>Especialidad</th><th>Odontólogo</th><th>Estado</th><th>Motivo / cancelación</th></tr></thead><tbody>
+    @foreach (var c in citas.OrderByDescending(x => x.Fecha).ThenByDescending(x => x.Hora))
+    { <tr><td>@c.Fecha.Fecha()</td><td>@c.Hora.Hm()</td><td>@c.Especialidad</td><td>@c.Odontologo</td><td><partial name="_Estado" model="c.Estado" /></td><td class="small">@c.Motivo @(c.Motivo_Cancelacion != null ? "— " + c.Motivo_Cancelacion : "")</td></tr> }
+    </tbody></table>
+</div></div>
+@section Scripts { <script src="~/js/odontograma.js" asp-append-version="true"></script><script>Odontograma.init('odontoHist');</script> }

@@ -1,0 +1,21 @@
+@model List<Pago>
+@{ ViewData["Title"] = "Pagos registrados"; }
+<div class="encabezado"><h1><i class="bi bi-receipt"></i> Pagos registrados</h1><a asp-action="Index" class="btn btn-outline-secondary">Cobros pendientes</a></div>
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-auto"><label class="form-label small">Desde</label><input type="date" name="desde" value="@(((DateTime)ViewBag.Desde).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><label class="form-label small">Hasta</label><input type="date" name="hasta" value="@(((DateTime)ViewBag.Hasta).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>N°</th><th>Fecha</th><th>Paciente</th><th>Odontólogo</th><th>Método</th><th>Cobró</th><th class="text-end">Pagado</th><th class="text-end">Saldo restante</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in Model) {
+        <tr class="@(p.Anulado ? "pago-anulado" : "")" data-pago="@p.Id_Pago"><td>@p.Id_Pago.ToString("D6")</td><td>@p.Fecha_Pago.ToString("dd/MM/yyyy HH:mm")</td><td>@p.Paciente</td><td>@p.Odontologo</td><td>@p.Metodo_Pago</td><td class="small">@p.Cobrado_Por</td><td class="text-end fw-semibold"><span class="@(p.Anulado ? "tachado" : "")">@p.Total.Bs()</span></td><td class="text-end"><span class="@(p.Anulado ? "tachado" : "")">@(p.Saldo_Restante > 0 ? p.Saldo_Restante.Bs() : "—")</span></td>
+            <td>@if (p.Anulado) { <span class="badge bg-secondary">Anulado</span><div class="motivo-anulacion">Motivo: @p.Motivo_Anulacion<br />Por @p.Anulado_Por · @p.Fecha_Anulacion?.ToString("dd/MM/yyyy HH:mm")</div> } else { <span class="badge bg-success">Pagado</span> }</td>
+            <td class="text-nowrap"><a asp-action="Recibo" asp-route-id="@p.Id_Pago" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i></a>
+                @if (!p.Anulado && p.Estado == "Pagado") { <button type="button" class="btn btn-sm btn-outline-danger btn-anular" title="Anular pago" data-id="@p.Id_Pago" data-num="@p.Id_Pago.ToString("D6")" data-monto="@p.Total.Bs()"><i class="bi bi-x-octagon"></i></button> }</td></tr> }
+    </tbody>
+    <tfoot><tr><th colspan="6" class="text-end">Total cobrado en el periodo</th><th class="text-end">@Model.Where(p => p.Estado == "Pagado").Sum(p => p.Total).Bs()</th><th colspan="3" class="small text-muted fw-normal">@(Model.Any(p => p.Anulado) ? $"No incluye {Model.Count(p => p.Anulado)} pago(s) anulado(s)" : "")</th></tr></tfoot>
+</table></div></div>
+
+<partial name="_AnularPago" model='"pagos"' />

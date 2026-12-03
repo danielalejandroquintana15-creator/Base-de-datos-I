@@ -1,0 +1,22 @@
+@model OlvideClaveVM
+@{ ViewData["Title"] = "Recuperar contraseña"; }
+<div class="card tarjeta-login">
+    <div class="card-body p-4">
+        <h1 class="h4"><i class="bi bi-envelope"></i> Recuperar contraseña</h1>
+        @if (ViewBag.Enviado is string enviado)
+        {
+            <div class="alert alert-success small">@enviado</div>
+            <a asp-action="Login" class="btn btn-outline-primary w-100">Volver al inicio de sesión</a>
+        }
+        else
+        {
+            <p class="text-muted small">Escriba el correo con el que fue registrado. Le enviaremos un enlace para crear una nueva contraseña (vence en 30 minutos).</p>
+            <form asp-action="OlvideClave" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autofocus /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                <button class="btn btn-primary w-100" type="submit">Enviar enlace</button>
+                <div class="text-center mt-3"><a asp-action="Login" class="small">Volver</a></div>
+            </form>
+        }
+    </div>
+</div>

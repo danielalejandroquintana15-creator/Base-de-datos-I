@@ -1,0 +1,31 @@
+@model List<Cita>
+@{
+    ViewData["Title"] = "Inicio";
+    var r = (ResumenInicio)ViewBag.Resumen;
+}
+<div class="encabezado">
+    <h1>Hola, @User.NombreVisible() 👋</h1>
+    <div><a asp-controller="Pacientes" asp-action="Formulario" class="btn btn-outline-primary"><i class="bi bi-person-plus"></i> Nuevo paciente</a>
+         <a asp-controller="Citas" asp-action="Reservar" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Reservar cita</a></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="kpi bg-primary"><div>Citas de hoy</div><div class="num">@r.Citas_Hoy</div><small>@r.Pendientes_Hoy pendientes · @r.Finalizadas_Hoy finalizadas</small></div></div>
+    <div class="col-6 col-lg-3"><a asp-controller="Cobros" asp-action="Index" class="text-decoration-none"><div class="kpi bg-warning text-dark"><div>Por cobrar</div><div class="num">@r.Por_Cobrar</div><small>consultas con saldo · @r.Saldo_Por_Cobrar.Bs()</small></div></a></div>
+    <div class="col-6 col-lg-3"><div class="kpi bg-success"><div>Cobrado hoy</div><div class="num">@r.Cobrado_Hoy.Bs()</div><small>pagos registrados</small></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi" style="background:#0b2545"><div>Pacientes</div><div class="num">@r.Total_Pacientes</div><small>registrados</small></div></div>
+</div>
+<div class="card"><div class="card-body">
+    <h2 class="h5">Citas de hoy (@DateTime.Today.Fecha())</h2>
+    @if (Model.Count == 0) { <p class="text-muted mb-0">No hay citas para hoy.</p> }
+    else
+    {
+        <div class="table-responsive"><table class="table table-hover mb-0">
+            <thead><tr><th>Hora</th><th>Paciente</th><th>Odontólogo</th><th>Especialidad</th><th>Consultorio</th><th>Estado</th></tr></thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr><td>@c.Hora.Hm()</td><td>@c.Paciente</td><td>@c.Odontologo</td><td>@c.Especialidad</td><td>@c.Consultorio</td><td><partial name="_Estado" model="c.Estado" /></td></tr>
+            }
+            </tbody></table></div>
+    }
+</div></div>

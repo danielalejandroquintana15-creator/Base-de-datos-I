@@ -1,0 +1,27 @@
+@model List<Paciente>
+@{ ViewData["Title"] = "Pacientes"; var puedeEditar = !User.IsInRole(Roles.Odontologo); }
+<div class="encabezado"><h1><i class="bi bi-people"></i> Pacientes</h1>
+    @if (puedeEditar) { <a asp-action="Formulario" class="btn btn-primary"><i class="bi bi-person-plus"></i> Nuevo paciente</a> }</div>
+<form class="mb-3" method="get"><div class="input-group" style="max-width:460px">
+    <input name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Buscar por CI/NIT, nombre o teléfono" autofocus />
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>CI/NIT</th><th>Paciente</th><th>Edad</th><th>Teléfono</th><th>Correo</th><th>Alergias</th><th class="text-end">Saldo pendiente</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr><td>@p.CI_NIT</td><td class="fw-semibold">@p.NombreCompleto</td><td>@(p.Edad?.ToString() ?? "—")</td><td>@p.Telefono</td><td class="small">@p.Email</td>
+            <td class="small text-danger">@p.Alergias</td>
+            <td class="text-end">@if (p.Saldo_Pendiente > 0) { <span class="badge bg-warning text-dark saldo-paciente">Debe @p.Saldo_Pendiente.Bs()</span> } else { <span class="text-muted small">—</span> }</td>
+            <td class="text-nowrap">
+                <a asp-action="Historial" asp-route-id="@p.Id_Paciente" class="btn btn-sm btn-outline-info" title="Historial clínico"><i class="bi bi-journal-medical"></i></a>
+                @if (puedeEditar)
+                {
+                    <a asp-action="Formulario" asp-route-id="@p.Id_Paciente" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+                    <a asp-action="EstadoCuenta" asp-route-id="@p.Id_Paciente" class="btn btn-sm btn-outline-warning" title="Estado de cuenta / historial de pagos"><i class="bi bi-wallet2"></i></a>
+                    <a asp-controller="Citas" asp-action="Reservar" asp-route-idPaciente="@p.Id_Paciente" class="btn btn-sm btn-outline-success" title="Reservar cita"><i class="bi bi-calendar-plus"></i></a>
+                }
+            </td></tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="8" class="text-muted">No se encontraron pacientes.</td></tr> }
+    </tbody></table></div></div>

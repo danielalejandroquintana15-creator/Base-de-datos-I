@@ -1,0 +1,75 @@
+@model OdontogramaVM
+@*
+   Odontograma con numeración FDI. Cada pieza tiene 5 caras:
+   O = oclusal/incisal (centro), V = vestibular, L/P = lingual/palatino, M = mesial, D = distal.
+   Arcada superior: arriba V, abajo P.  Arcada inferior: arriba L, abajo V.
+   Cuadrantes 1,4,5,8 (lado derecho del paciente, izquierda de la pantalla): mesial a la derecha.
+*@
+@{
+    string Diente(int n)
+    {
+        int c = n / 10;
+        bool sup = c is 1 or 2 or 5 or 6;
+        bool derPac = c is 1 or 4 or 5 or 8;
+        string top = sup ? "V" : "LP", bottom = sup ? "LP" : "V";
+        string left = derPac ? "D" : "M", right = derPac ? "M" : "D";
+        var numHtml = $"<div class=\"num\">{n}</div>";
+        var svg = $@"<svg viewBox=""0 0 40 40"">
+            <polygon data-cara=""{top}"" points=""2,2 38,2 27,13 13,13""/>
+            <polygon data-cara=""{right}"" points=""38,2 38,38 27,27 27,13""/>
+            <polygon data-cara=""{bottom}"" points=""13,27 27,27 38,38 2,38""/>
+            <polygon data-cara=""{left}"" points=""2,2 13,13 13,27 2,38""/>
+            <rect data-cara=""O"" x=""13"" y=""13"" width=""14"" height=""14""/>
+            <line class=""x"" x1=""4"" y1=""4"" x2=""36"" y2=""36""/><line class=""x"" x1=""36"" y1=""4"" x2=""4"" y2=""36""/></svg>";
+        return $"<div class=\"diente\" data-pieza=\"{n}\" title=\"{n} - {Fdi.Nombre(n)}\">{(sup ? numHtml + svg : svg + numHtml)}</div>";
+    }
+    string Arcada(int[] piezas, int mitad)
+    {
+        var sb = new System.Text.StringBuilder("<div class=\"arcada\">");
+        for (int i = 0; i < piezas.Length; i++)
+        {
+            if (i == mitad) sb.Append("<div class=\"separador\"></div>");
+            sb.Append(Diente(piezas[i]));
+        }
+        return sb.Append("</div>").ToString();
+    }
+}
+<div class="odontograma" id="@Model.Id" data-interactivo="@(Model.Interactivo ? "1" : "0")">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div class="leyenda">
+            @if (Model.EnConsulta) { <span><i class="c" style="background:#3d8bfd"></i> Trabajo de esta consulta</span> }
+            <span><i class="c" style="background:#9bd3a8"></i> @(Model.EnConsulta ? "Trabajos anteriores" : "Trabajos registrados")</span>
+            <span><i class="bi bi-x-lg text-danger"></i> Extracción</span>
+        </div>
+        <div class="btn-group btn-group-sm" role="group">
+            <input type="radio" class="btn-check" name="dent-@Model.Id" id="perm-@Model.Id" checked>
+            <label class="btn btn-outline-primary" for="perm-@Model.Id">Permanente</label>
+            <input type="radio" class="btn-check" name="dent-@Model.Id" id="temp-@Model.Id">
+            <label class="btn btn-outline-primary" for="temp-@Model.Id">Temporal (niños)</label>
+            <input type="radio" class="btn-check" name="dent-@Model.Id" id="mix-@Model.Id">
+            <label class="btn btn-outline-primary" for="mix-@Model.Id">Ambas</label>
+        </div>
+    </div>
+    <div class="dent-perm">
+        <div class="text-center small text-muted">Superior</div>
+        @Html.Raw(Arcada(Fdi.SuperiorPermanente, 8))
+        <div class="my-2"></div>
+        @Html.Raw(Arcada(Fdi.InferiorPermanente, 8))
+        <div class="text-center small text-muted">Inferior</div>
+    </div>
+    <div class="dent-temp mt-2" style="display:none">
+        <div class="text-center small text-muted">Superior temporal</div>
+        @Html.Raw(Arcada(Fdi.SuperiorTemporal, 5))
+        <div class="my-2"></div>
+        @Html.Raw(Arcada(Fdi.InferiorTemporal, 5))
+        <div class="text-center small text-muted">Inferior temporal</div>
+    </div>
+    <div class="text-center small text-muted mt-1">Derecha del paciente ⟵ &nbsp;|&nbsp; ⟶ Izquierda del paciente</div>
+</div>
+<script>
+    window.odontogramaDatos = window.odontogramaDatos || {};
+    window.odontogramaDatos['@Model.Id'] = {
+        actuales: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Actuales.Select(t => new { pieza = t.Pieza_Dental, cara = t.Cara, tratamiento = t.Tratamiento }))),
+        previos: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Previos.Select(t => new { pieza = t.Pieza_Dental, cara = t.Cara, tratamiento = t.Tratamiento, fecha = t.Fecha_Registro.ToString("dd/MM/yyyy") })))
+    };
+</script>

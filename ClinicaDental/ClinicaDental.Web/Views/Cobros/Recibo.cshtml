@@ -1,0 +1,49 @@
+@model Pago
+@{ ViewData["Title"] = "Recibo #" + Model.Id_Pago; var det = (List<ConsultaTratamiento>)ViewBag.Detalle; var anulado = Model.Anulado; var parcial = Model.Saldo_Restante > 0; }
+<div class="d-flex justify-content-between mb-3 d-print-none">
+    <div><a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Cobros</a>
+        <a asp-controller="Pacientes" asp-action="EstadoCuenta" asp-route-id="@Model.Id_Paciente" class="btn btn-outline-primary"><i class="bi bi-wallet2"></i> Estado de cuenta</a></div>
+    <div>
+        @if (!anulado && Model.Estado == "Pagado") { <button type="button" id="btnAnular" class="btn btn-outline-danger btn-anular" data-id="@Model.Id_Pago" data-num="@Model.Id_Pago.ToString("D6")" data-monto="@Model.Total.Bs()"><i class="bi bi-x-octagon"></i> Anular pago</button> }
+        <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i> Imprimir recibo</button>
+    </div>
+</div>
+@if (anulado)
+{
+    <div class="alert alert-danger" id="avisoAnulado"><i class="bi bi-x-octagon-fill"></i> <b>PAGO ANULADO</b> el @Model.Fecha_Anulacion?.ToString("dd/MM/yyyy HH:mm") por <b>@Model.Anulado_Por</b>.<br />
+        <b>Motivo:</b> <span id="motivoAnulacion">@Model.Motivo_Anulacion</span><br />
+        <span class="small">Este recibo ya no es válido: el monto no cuenta como pagado. Saldo actual de la consulta: <b>@Model.Saldo_Actual_Consulta.Bs()</b> (@Model.Estado_Cuenta).</span></div>
+}
+<div class="recibo card @(anulado ? "recibo-anulado" : "")">
+    @if (anulado) { <div class="sello-anulado">ANULADO</div> }
+    <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+        <div><div class="h4 mb-0"><i class="bi bi-emoji-smile text-primary"></i> Clínica Dental Sonríe</div><div class="small text-muted">Odontología Integral · Santa Cruz de la Sierra, Bolivia</div></div>
+        <div class="text-end"><div class="h5 mb-0">RECIBO @(anulado ? "ANULADO" : parcial ? "DE PAGO PARCIAL" : "")</div><div>N° @Model.Id_Pago.ToString("D6")</div><div class="small">@Model.Fecha_Pago.ToString("dd/MM/yyyy HH:mm")</div></div>
+    </div>
+    <div class="row small mb-3">
+        <div class="col-6"><b>Paciente:</b> @Model.Paciente<br /><b>CI/NIT:</b> @Model.CI_NIT</div>
+        <div class="col-6"><b>Odontólogo:</b> @Model.Odontologo<br /><b>Especialidad:</b> @Model.Especialidad<br /><b>Cita:</b> #@Model.Id_Cita · @Model.Fecha_Cita.Fecha() @Model.Hora_Cita.Hm()</div>
+    </div>
+    <table class="table table-sm">
+        <thead><tr><th>Concepto</th><th>Pieza</th><th class="text-center">Cant.</th><th class="text-end">P. unit.</th><th class="text-end">Importe</th></tr></thead>
+        <tbody>
+            <tr><td>Consulta odontológica</td><td></td><td class="text-center">1</td><td class="text-end">@Model.Monto_Consulta.Bs()</td><td class="text-end">@Model.Monto_Consulta.Bs()</td></tr>
+            @foreach (var d in det) { <tr><td>@d.Tratamiento @(d.Cara != null ? $"({d.Cara})" : "")</td><td>@d.Pieza_Dental</td><td class="text-center">@d.Cantidad</td><td class="text-end">@d.Costo_Unitario.Bs()</td><td class="text-end">@d.Subtotal.Bs()</td></tr> }
+        </tbody>
+        <tfoot><tr><th colspan="4" class="text-end">TOTAL DE LA CONSULTA</th><th class="text-end">@Model.Total_Consulta.Bs()</th></tr></tfoot>
+    </table>
+    <div class="row justify-content-end"><div class="col-md-6">
+        <table class="table table-sm table-bordered mb-2" id="tablaSaldos">
+            <tr><td>Saldo anterior</td><td class="text-end"><span class="@(anulado ? "tachado" : "")">@Model.Saldo_Anterior.Bs()</span></td></tr>
+            <tr class="fs-5 fw-bold"><td>@(anulado ? "MONTO ANULADO" : "PAGADO EN ESTE RECIBO")</td><td class="text-end" id="montoPagado"><span class="@(anulado ? "tachado" : "")">@Model.Total.Bs()</span></td></tr>
+            <tr class="@(anulado ? "table-secondary" : parcial ? "table-warning" : "table-success") fw-semibold"><td>Saldo pendiente @(anulado ? "(al emitirse)" : "")</td><td class="text-end" id="saldoRestante"><span class="@(anulado ? "tachado" : "")">@Model.Saldo_Restante.Bs()</span></td></tr>
+        </table>
+    </div></div>
+    <div class="small"><b>Método de pago:</b> @Model.Metodo_Pago @(string.IsNullOrEmpty(Model.Observaciones) ? "" : "· " + Model.Observaciones) · <b>Cobrado por:</b> @Model.Cobrado_Por</div>
+    @if (anulado) { <div class="small mt-1 text-danger"><b>Pago anulado:</b> @Model.Motivo_Anulacion (por @Model.Anulado_Por, @Model.Fecha_Anulacion?.ToString("dd/MM/yyyy HH:mm")).</div> }
+    else if (parcial) { <div class="small mt-1">Pago parcial: el saldo de @Model.Saldo_Restante.Bs() puede pagarse en una próxima visita.</div> }
+    else { <div class="small mt-1 text-success"><b>Consulta cancelada en su totalidad.</b></div> }
+    <div class="row mt-5 small text-center"><div class="col-6"><hr class="mx-4" />Firma caja</div><div class="col-6"><hr class="mx-4" />Firma paciente</div></div>
+    <div class="text-center small text-muted mt-3">Gracias por su preferencia. Este recibo no es una factura fiscal.</div>
+</div>
+@if (!anulado && Model.Estado == "Pagado") { <partial name="_AnularPago" model='"recibo"' /> }

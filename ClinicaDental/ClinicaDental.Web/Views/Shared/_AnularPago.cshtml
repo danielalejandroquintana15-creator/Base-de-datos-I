@@ -1,0 +1,31 @@
+@* Ventana para anular un pago (iteración 3). Model = a dónde volver: "recibo", "estadoCuenta", "cobrar" o "pagos".
+   Los botones .btn-anular llevan data-id, data-num y data-monto. Solo se pinta en pantallas de Administrador/Secretaria. *@
+@model string
+<div class="modal fade" id="modalAnular" tabindex="-1"><div class="modal-dialog"><form class="modal-content" id="frmAnular" asp-controller="Cobros" asp-action="Anular" method="post">
+    <input type="hidden" name="id" id="anularId" /><input type="hidden" name="volver" value="@Model" />
+    <div class="modal-header bg-danger text-white"><h5 class="modal-title"><i class="bi bi-x-octagon"></i> Anular pago <span id="anularNum"></span></h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <div class="alert alert-warning small">El pago <b>no se borra</b>: queda como <b>Anulado</b> con el motivo, su nombre y la fecha. El monto (<b id="anularMonto"></b>) deja de contar como pagado y el saldo de la consulta se vuelve a calcular.</div>
+        <label class="form-label" for="anularMotivo">Motivo de la anulación *</label>
+        <textarea name="motivo" id="anularMotivo" class="form-control" rows="3" minlength="5" maxlength="300" required placeholder="Ej.: error de monto, método de pago equivocado..."></textarea>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-danger" id="btnConfirmarAnular"><i class="bi bi-x-octagon"></i> Anular pago</button></div>
+</form></div></div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = new bootstrap.Modal(document.getElementById('modalAnular'));
+    document.querySelectorAll('.btn-anular').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('anularId').value = b.dataset.id;
+        document.getElementById('anularNum').textContent = 'N° ' + b.dataset.num;
+        document.getElementById('anularMonto').textContent = b.dataset.monto;
+        document.getElementById('anularMotivo').value = '';
+        modal.show();
+    }));
+    document.getElementById('modalAnular').addEventListener('shown.bs.modal', () => document.getElementById('anularMotivo').focus());
+    document.getElementById('frmAnular').addEventListener('submit', e => {
+        const num = document.getElementById('anularNum').textContent, monto = document.getElementById('anularMonto').textContent;
+        if (!confirm('¿Seguro que desea ANULAR el pago ' + num + ' por ' + monto + '?\nEsta acción queda registrada con su nombre y no se puede deshacer.')) e.preventDefault();
+    });
+});
+</script>

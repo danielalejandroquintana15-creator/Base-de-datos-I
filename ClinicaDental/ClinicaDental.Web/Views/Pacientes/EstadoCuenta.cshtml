@@ -1,0 +1,51 @@
+@model EstadoCuenta
+@{ var p = Model.Paciente; ViewData["Title"] = "Estado de cuenta - " + p.NombreCompleto; }
+<div class="encabezado">
+    <div><h1><i class="bi bi-wallet2"></i> Estado de cuenta</h1>
+        <div class="text-muted">@p.NombreCompleto · CI @p.CI_NIT @(string.IsNullOrEmpty(p.Telefono) ? "" : "· " + p.Telefono)</div></div>
+    <div class="d-print-none"><a asp-action="Historial" asp-route-id="@p.Id_Paciente" class="btn btn-outline-info"><i class="bi bi-journal-medical"></i> Historial clínico</a>
+        <button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer"></i> Imprimir</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Pacientes</a></div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="kpi" style="background:#0b2545"><div>Total de consultas</div><div class="num">@Model.Total.Bs()</div><small>@Model.Consultas.Count consulta(s) finalizada(s)</small></div></div>
+    <div class="col-md-4"><div class="kpi bg-success"><div>Pagado</div><div class="num">@Model.Pagado.Bs()</div><small>@Model.Pagos.Count(g => !g.Anulado) pago(s)@(Model.Pagos.Any(g => g.Anulado) ? $" · {Model.Pagos.Count(g => g.Anulado)} anulado(s)" : "")</small></div></div>
+    <div class="col-md-4"><div class="kpi @(Model.Saldo_Pendiente > 0 ? "bg-danger" : "bg-secondary")"><div>Saldo pendiente</div><div class="num" id="saldoTotal">@Model.Saldo_Pendiente.Bs()</div><small>@(Model.Saldo_Pendiente > 0 ? "por cobrar" : "sin deudas")</small></div></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-clipboard2-pulse"></i> Consultas</h2>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0" id="tablaConsultas">
+        <thead><tr><th>Fecha</th><th>Odontólogo / especialidad</th><th class="text-end">Consulta</th><th class="text-end">Tratamientos</th><th class="text-end">Total</th><th class="text-end">Pagado</th><th class="text-end">Saldo</th><th>Estado</th><th class="d-print-none"></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Consultas)
+        {
+            <tr><td>@c.Fecha.Fecha() @c.Hora.Hm()<div class="small text-muted">Cita #@c.Id_Cita</div></td><td>@c.Odontologo<div class="small text-muted">@c.Especialidad · @c.Motivo</div></td>
+                <td class="text-end">@c.Monto_Consulta.Bs()</td><td class="text-end">@c.Monto_Tratamientos.Bs()</td><td class="text-end fw-semibold">@c.Total.Bs()</td>
+                <td class="text-end">@c.Pagado.Bs()</td><td class="text-end fw-bold @(c.Saldo > 0 ? "text-danger" : "")">@c.Saldo.Bs()</td>
+                <td><partial name="_EstadoCuenta" model="c.Estado_Cuenta" /></td>
+                <td class="d-print-none">@if (c.Saldo > 0) { <a asp-controller="Cobros" asp-action="Cobrar" asp-route-id="@c.Id_Consulta" class="btn btn-sm btn-success"><i class="bi bi-cash"></i> Pagar saldo</a> }</td></tr>
+        }
+        @if (Model.Consultas.Count == 0) { <tr><td colspan="9" class="text-muted">El paciente no tiene consultas finalizadas.</td></tr> }
+        </tbody>
+        @if (Model.Consultas.Count > 0) { <tfoot><tr class="fw-bold"><td colspan="4" class="text-end">Totales</td><td class="text-end">@Model.Total.Bs()</td><td class="text-end">@Model.Pagado.Bs()</td><td class="text-end text-danger">@Model.Saldo_Pendiente.Bs()</td><td colspan="2"></td></tr></tfoot> }
+    </table></div>
+</div></div>
+<div class="card"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-receipt"></i> Historial de pagos @if (Model.Pagos.Any(g => g.Anulado)) { <small class="text-muted fw-normal">· los pagos anulados no suman en el total pagado</small> }</h2>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0" id="tablaPagos">
+        <thead><tr><th>Recibo</th><th>Fecha</th><th>Consulta</th><th>Método</th><th>Cobró</th><th class="text-end">Saldo anterior</th><th class="text-end">Monto</th><th class="text-end">Saldo restante</th><th>Estado</th><th class="d-print-none"></th></tr></thead>
+        <tbody>
+        @foreach (var g in Model.Pagos)
+        {
+            <tr class="@(g.Anulado ? "pago-anulado" : "")" data-pago="@g.Id_Pago" data-estado="@g.Estado"><td><a asp-controller="Cobros" asp-action="Recibo" asp-route-id="@g.Id_Pago">N° @g.Id_Pago.ToString("D6")</a></td><td>@g.Fecha_Pago.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@g.Fecha_Cita.Fecha() · @g.Especialidad</td><td>@g.Metodo_Pago</td><td>@g.Cobrado_Por</td>
+                <td class="text-end"><span class="@(g.Anulado ? "tachado" : "")">@g.Saldo_Anterior.Bs()</span></td><td class="text-end fw-semibold"><span class="@(g.Anulado ? "tachado" : "")">@g.Total.Bs()</span></td><td class="text-end"><span class="@(g.Anulado ? "tachado" : "")">@g.Saldo_Restante.Bs()</span></td>
+                <td>@if (g.Anulado) { <span class="badge bg-secondary">Anulado</span><div class="motivo-anulacion">Motivo: @g.Motivo_Anulacion<br />Por @g.Anulado_Por · @g.Fecha_Anulacion?.ToString("dd/MM/yyyy HH:mm")</div> } else { <span class="badge bg-success">Pagado</span> }</td>
+                <td class="d-print-none">@if (!g.Anulado && g.Estado == "Pagado") { <button type="button" class="btn btn-sm btn-outline-danger btn-anular" data-id="@g.Id_Pago" data-num="@g.Id_Pago.ToString("D6")" data-monto="@g.Total.Bs()"><i class="bi bi-x-octagon"></i> Anular</button> }</td></tr>
+        }
+        @if (Model.Pagos.Count == 0) { <tr><td colspan="10" class="text-muted">Sin pagos registrados.</td></tr> }
+        </tbody>
+    </table></div>
+</div></div>
+
+<partial name="_AnularPago" model='"estadoCuenta"' />

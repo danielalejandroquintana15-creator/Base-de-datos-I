@@ -1,0 +1,72 @@
+@model CobrarVM
+@{ var c = Model.Prefactura.Consulta; var cu = Model.Cuenta; ViewData["Title"] = "Cobrar consulta"; }
+<div class="encabezado"><h1><i class="bi bi-cash"></i> Cobrar consulta</h1>
+    <div><a asp-controller="Pacientes" asp-action="EstadoCuenta" asp-route-id="@c.Id_Paciente" class="btn btn-outline-primary"><i class="bi bi-wallet2"></i> Estado de cuenta</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver</a></div></div>
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card"><div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap mb-2">
+                <div><h2 class="h5 mb-0">Prefactura</h2><div class="small text-muted">Paciente: <b>@c.Paciente</b> (CI @c.CI_NIT) · Dr(a). @c.Odontologo · @c.Fecha.Fecha()</div></div>
+                <div><partial name="_Estado" model="c.Estado" /> <partial name="_EstadoCuenta" model="cu.Estado_Cuenta" /></div>
+            </div>
+            @if (!string.IsNullOrEmpty(c.Diagnostico_General)) { <div class="small mb-2"><b>Diagnóstico:</b> @c.Diagnostico_General</div> }
+            <partial name="_Prefactura" model="Model.Prefactura" />
+        </div></div>
+        <div class="card mt-3"><div class="card-body">
+            <h2 class="h6"><i class="bi bi-clock-history"></i> Pagos de esta consulta</h2>
+            @if (Model.PagosAnteriores.Count == 0) { <p class="text-muted small mb-0">Todavía no tiene pagos.</p> }
+            else
+            {
+                <table class="table table-sm mb-0" id="tablaPagosConsulta"><thead><tr><th>Recibo</th><th>Fecha</th><th>Método</th><th>Cobró</th><th class="text-end">Saldo anterior</th><th class="text-end">Pagado</th><th class="text-end">Saldo</th><th>Estado</th><th></th></tr></thead><tbody>
+                @foreach (var p in Model.PagosAnteriores)
+                {
+                    <tr class="@(p.Anulado ? "pago-anulado" : "")" data-pago="@p.Id_Pago"><td><a asp-action="Recibo" asp-route-id="@p.Id_Pago">N° @p.Id_Pago.ToString("D6")</a></td><td>@p.Fecha_Pago.ToString("dd/MM/yyyy HH:mm")</td><td>@p.Metodo_Pago</td><td>@p.Cobrado_Por</td>
+                        <td class="text-end"><span class="@(p.Anulado ? "tachado" : "")">@p.Saldo_Anterior.Bs()</span></td><td class="text-end fw-semibold"><span class="@(p.Anulado ? "tachado" : "")">@p.Total.Bs()</span></td><td class="text-end"><span class="@(p.Anulado ? "tachado" : "")">@p.Saldo_Restante.Bs()</span></td>
+                        <td>@if (p.Anulado) { <span class="badge bg-secondary">Anulado</span><div class="motivo-anulacion">Motivo: @p.Motivo_Anulacion<br />Por @p.Anulado_Por · @p.Fecha_Anulacion?.ToString("dd/MM/yyyy HH:mm")</div> } else { <span class="badge bg-success">Pagado</span> }</td>
+                        <td>@if (!p.Anulado && p.Estado == "Pagado") { <button type="button" class="btn btn-sm btn-outline-danger btn-anular" data-id="@p.Id_Pago" data-num="@p.Id_Pago.ToString("D6")" data-monto="@p.Total.Bs()"><i class="bi bi-x-octagon"></i> Anular</button> }</td></tr>
+                }
+                </tbody></table>
+            }
+        </div></div>
+    </div>
+    <div class="col-lg-4"><div class="card"><div class="card-body">
+        <h2 class="h6">Registrar pago</h2>
+        <table class="table table-sm mb-3" id="resumenCuenta">
+            <tr><td>Total de la consulta</td><td class="text-end">@cu.Total.Bs()</td></tr>
+            <tr><td>Pagado</td><td class="text-end">@cu.Pagado.Bs()</td></tr>
+            <tr class="fw-bold fs-5"><td>Saldo pendiente</td><td class="text-end text-danger" id="saldoPendiente" data-saldo="@cu.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)">@cu.Saldo.Bs()</td></tr>
+        </table>
+        @if (cu.Saldo <= 0)
+        {
+            <div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> Consulta pagada por completo.</div>
+        }
+        else
+        {
+        <form method="post" asp-action="Cobrar" asp-route-id="@c.Id_Consulta">
+            <div class="mb-3"><label class="form-label" for="Monto">Monto a pagar (Bs) *</label>
+                <div class="input-group"><span class="input-group-text">Bs</span>
+                    <input asp-for="Monto" type="number" step="0.01" min="0.01" max="@cu.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-lg" required
+                           value="@Model.Monto.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                    <button type="button" class="btn btn-outline-secondary" id="btnTodo" title="Pagar todo el saldo">Todo</button></div>
+                <div class="form-text">Puede pagar una parte (pago parcial). Máximo: el saldo pendiente.</div>
+                <div class="small mt-1">Quedará un saldo de <b id="quedaSaldo"></b></div></div>
+            <div class="mb-3"><label class="form-label">Método de pago *</label>
+                <div>@foreach (var m in Model.Metodos) {
+                    <input type="radio" class="btn-check" name="Id_Metodo_Pago" id="m@(m.Id_Metodo_Pago)" value="@m.Id_Metodo_Pago" required @(Model.Id_Metodo_Pago == m.Id_Metodo_Pago ? "checked" : "") />
+                    <label class="btn btn-outline-primary mb-1" for="m@(m.Id_Metodo_Pago)">@m.Nombre</label> }</div></div>
+            <div class="mb-3"><label class="form-label">Observaciones</label><input asp-for="Observaciones" class="form-control" maxlength="300" placeholder="Nro. de transacción, etc." /></div>
+            <button class="btn btn-success w-100 btn-lg" @(c.Estado != "Finalizada" ? "disabled" : "")><i class="bi bi-check2-circle"></i> Confirmar pago</button>
+        </form>
+        }
+    </div></div></div>
+</div>
+<partial name="_AnularPago" model='"cobrar"' />
+@section Scripts {
+<script>
+const saldo = Number(document.getElementById('saldoPendiente').dataset.saldo);
+const monto = document.getElementById('Monto');
+function queda() { if (!monto) return; const q = saldo - Number(monto.value || 0); document.getElementById('quedaSaldo').textContent = q < 0 ? 'el monto supera el saldo' : clinica.bs(q); }
+if (monto) { monto.addEventListener('input', queda); document.getElementById('btnTodo').onclick = () => { monto.value = saldo.toFixed(2); queda(); }; queda(); }
+</script>
+}

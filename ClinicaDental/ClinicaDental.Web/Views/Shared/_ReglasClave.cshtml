@@ -1,0 +1,13 @@
+<script>
+(() => {
+    const i = document.getElementById('nueva'); if (!i) return;
+    const reglas = { len: v => v.length >= 8, may: v => /[A-ZÁÉÍÓÚÑ]/.test(v), min: v => /[a-záéíóúñ]/.test(v),
+                     num: v => /\d/.test(v), esp: v => /[^\p{L}\p{N}\s]/u.test(v), spc: v => v.length > 0 && !/\s/.test(v) };
+    const pintar = () => document.querySelectorAll('#reglas li').forEach(li => {
+        const ok = reglas[li.dataset.r](i.value);
+        li.className = ok ? 'text-success' : 'text-muted';
+        li.innerHTML = (ok ? '✔ ' : '• ') + li.textContent.replace(/^[✔•]\s/, '');
+    });
+    i.addEventListener('input', pintar); pintar();
+})();
+</script>

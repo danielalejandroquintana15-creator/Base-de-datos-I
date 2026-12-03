@@ -1,0 +1,93 @@
+@model AgendaVM
+@{ ViewData["Title"] = "Agenda de citas"; var volver = Context.Request.Path + Context.Request.QueryString; }
+<div class="encabezado"><h1><i class="bi bi-calendar3"></i> Agenda de citas</h1>
+    <a asp-action="Reservar" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Reservar cita</a></div>
+<form method="get" class="card mb-3"><div class="card-body row g-2 align-items-end">
+    <div class="col-md-2"><label class="form-label small">Desde</label><input type="date" name="Desde" value="@Model.Desde.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label small">Hasta</label><input type="date" name="Hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-3"><label class="form-label small">Odontólogo</label><select name="Id_Odontologo" class="form-select"><option value="">Todos</option>
+        @foreach (var o in Model.Odontologos) { <option value="@o.Id_Usuario" selected="@(Model.Id_Odontologo == o.Id_Usuario)">@o.NombreCompleto</option> }</select></div>
+    <div class="col-md-2"><label class="form-label small">Estado</label><select name="Estado" class="form-select"><option value="">Todos</option>
+        @foreach (var e in EstadosCita.Todos) { <option selected="@(Model.Estado == e)">@e</option> }</select></div>
+    <div class="col-md-2"><label class="form-label small">Paciente</label><input name="Buscar" value="@Model.Buscar" class="form-control" placeholder="Nombre o CI" /></div>
+    <div class="col-md-1"><button class="btn btn-outline-primary w-100"><i class="bi bi-funnel"></i></button></div>
+</div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Odontólogo</th><th>Consultorio</th><th class="text-end">Consulta</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var c in Model.Citas)
+    {
+        <tr class="@(c.EsTurnoAdicional ? "turno-adicional" : "")" data-cita="@c.Id_Cita">
+            <td>@c.Fecha.Fecha()</td><td class="fw-semibold">@c.Hora.Hm()@if (c.EsTurnoAdicional) { <i class="bi bi-arrow-return-right ms-1 text-info"></i> }</td>
+            @if (c.EsTurnoAdicional)
+            {
+                <td colspan="2"><span class="badge bg-info text-dark"><i class="bi bi-clock-history"></i> Turno adicional de cita #@c.Id_Cita_Principal</span>
+                    <div class="small">@c.Paciente · @c.Motivo</div></td>
+                <td>@c.Odontologo</td><td>@c.Consultorio</td><td class="text-end text-muted small">sin costo</td>
+            }
+            else
+            {
+                <td>@c.Paciente<div class="small text-muted">Cita #@c.Id_Cita · CI @c.CI_NIT · @c.Telefono</div>
+                    @if (c.Turnos_Adicionales > 0) { <div class="small text-info"><i class="bi bi-plus-circle"></i> @c.Turnos_Adicionales turno(s) adicional(es) · termina @c.Hora_Fin_Total.Hm()</div> }</td>
+                <td>@c.Especialidad</td><td>@c.Odontologo</td><td>@c.Consultorio</td><td class="text-end">@c.Costo_Consulta.Bs()</td>
+            }
+            <td><partial name="_Estado" model="c.Estado" />
+                @if (c.Estado_Consulta == "En curso") { <span class="badge bg-info text-dark">En atención</span> }
+                @if (c.Estado_Pago == "Pagado") { <span class="badge bg-success"><i class="bi bi-cash"></i> Pagado</span> }
+                else if (c.Estado_Pago == "Parcial") { <a asp-controller="Cobros" asp-action="Cobrar" asp-route-id="@c.Id_Consulta" class="badge bg-warning text-dark text-decoration-none">Pago parcial · saldo @c.Saldo?.Bs()</a> }
+                else if (c.Estado == "Finalizada" && c.Id_Consulta != null) { <a asp-controller="Cobros" asp-action="Cobrar" asp-route-id="@c.Id_Consulta" class="badge bg-warning text-dark text-decoration-none">Por cobrar</a> }
+                @if (c.Motivo_Cancelacion != null) { <div class="small text-muted">@c.Motivo_Cancelacion</div> }
+            </td>
+            <td class="text-nowrap">
+            @if (c.Estado == EstadosCita.Pendiente && c.EsTurnoAdicional)
+            {
+                <button class="btn btn-sm btn-outline-danger" title="Cancelar este turno adicional" data-bs-toggle="modal" data-bs-target="#modalCancelar" data-id="@c.Id_Cita" data-paciente="@c.Paciente (turno adicional de la cita #@c.Id_Cita_Principal)"><i class="bi bi-x-circle"></i></button>
+            }
+            else if (c.Estado == EstadosCita.Pendiente)
+            {
+                <button class="btn btn-sm btn-outline-info" title="Agregar turno adicional" data-bs-toggle="modal" data-bs-target="#modalTurno" data-id="@c.Id_Cita" data-paciente="@c.Paciente" data-hora="@c.Hora_Fin_Total.Hm()"><i class="bi bi-plus-circle"></i></button>
+            }
+            @if (c.Estado == EstadosCita.Pendiente && c.Id_Consulta == null && !c.EsTurnoAdicional)
+            {
+                <a asp-action="Reprogramar" asp-route-id="@c.Id_Cita" class="btn btn-sm btn-outline-primary" title="Reprogramar"><i class="bi bi-arrow-repeat"></i></a>
+                <button class="btn btn-sm btn-outline-danger" title="Cancelar" data-bs-toggle="modal" data-bs-target="#modalCancelar" data-id="@c.Id_Cita" data-paciente="@c.Paciente"><i class="bi bi-x-circle"></i></button>
+                <form asp-action="NoAsistio" asp-route-id="@c.Id_Cita" method="post" class="d-inline" onsubmit="return confirm('¿Marcar que el paciente no asistió?')">
+                    <input type="hidden" name="volver" value="@volver" /><button class="btn btn-sm btn-outline-secondary" title="No asistió"><i class="bi bi-person-x"></i></button></form>
+            }
+            </td>
+        </tr>
+    }
+    @if (Model.Citas.Count == 0) { <tr><td colspan="9" class="text-muted">No hay citas con esos filtros.</td></tr> }
+    </tbody></table></div></div>
+
+<div class="modal fade" id="modalTurno" tabindex="-1"><div class="modal-dialog"><form class="modal-content" asp-action="AgregarTurno" method="post">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-clock-history"></i> Agregar turno adicional</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><input type="hidden" name="id" id="turnoId" /><input type="hidden" name="volver" value="@volver" />
+        <p class="mb-2">Cita <b>#<span id="turnoNum"></span></b> · <span id="turnoPaciente"></span>. Los turnos (20 min c/u) se agregan seguidos desde las <b id="turnoHora"></b>, en el mismo consultorio y con el mismo odontólogo. No se cobran aparte.</p>
+        <div class="row g-2"><div class="col-4"><label class="form-label">Cantidad *</label><input type="number" name="cantidad" class="form-control" min="1" max="6" value="1" required /></div>
+        <div class="col-8"><label class="form-label">Motivo *</label><input name="motivo" class="form-control" minlength="5" maxlength="250" required value="Tiempo adicional por tratamiento" /></div></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button class="btn btn-info">Agregar turno(s)</button></div>
+</form></div></div>
+
+<div class="modal fade" id="modalCancelar" tabindex="-1"><div class="modal-dialog"><form class="modal-content" asp-action="Cancelar" method="post">
+    <div class="modal-header"><h5 class="modal-title">Cancelar cita</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><input type="hidden" name="id" id="cancelId" /><input type="hidden" name="volver" value="@volver" />
+        <p>Paciente: <b id="cancelPaciente"></b></p>
+        <p class="small text-muted">Si la cita tiene turnos adicionales, se cancelan junto con ella.</p>
+        <label class="form-label">Motivo de cancelación *</label><textarea name="motivo" class="form-control" required rows="2"></textarea></div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button class="btn btn-danger">Cancelar cita</button></div>
+</form></div></div>
+@section Scripts {
+<script>
+document.getElementById('modalTurno').addEventListener('show.bs.modal', e => {
+    document.getElementById('turnoId').value = e.relatedTarget.dataset.id;
+    document.getElementById('turnoNum').textContent = e.relatedTarget.dataset.id;
+    document.getElementById('turnoPaciente').textContent = e.relatedTarget.dataset.paciente;
+    document.getElementById('turnoHora').textContent = e.relatedTarget.dataset.hora;
+});
+document.getElementById('modalCancelar').addEventListener('show.bs.modal', e => {
+    document.getElementById('cancelId').value = e.relatedTarget.dataset.id;
+    document.getElementById('cancelPaciente').textContent = e.relatedTarget.dataset.paciente;
+});
+</script>
+}

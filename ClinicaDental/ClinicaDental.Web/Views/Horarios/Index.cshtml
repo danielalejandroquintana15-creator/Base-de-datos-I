@@ -1,0 +1,15 @@
+@model List<HorarioOdontologo>
+@{ ViewData["Title"] = "Horarios"; var odos = (List<Odontologo>)ViewBag.Odontologos; int? sel = ViewBag.IdOdontologo; }
+<div class="encabezado"><h1><i class="bi bi-clock"></i> Horarios de atención de odontólogos</h1>
+    <a asp-action="Formulario" asp-route-idOdontologo="@sel" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo horario</a></div>
+<form method="get" class="mb-3" style="max-width:360px"><select name="idOdontologo" class="form-select" onchange="this.form.submit()">
+    <option value="">Todos los odontólogos</option>
+    @foreach (var o in odos) { <option value="@o.Id_Usuario" selected="@(sel == o.Id_Usuario)">@o.NombreCompleto</option> }
+</select></form>
+@if (odos.Count == 0) { <div class="alert alert-info">Primero cree usuarios con rol <b>Odontologo</b> en Usuarios.</div> }
+<div class="card"><table class="table table-hover mb-0"><thead><tr><th>Odontólogo</th><th>Día</th><th>Desde</th><th>Hasta</th><th>Turno</th><th></th></tr></thead>
+<tbody>@foreach (var h in Model) {
+    <tr><td>@h.Odontologo</td><td>@h.DiaTexto</td><td>@h.Hora_Inicio.Hm()</td><td>@h.Hora_Fin.Hm()</td><td>@h.Duracion_Turno min</td>
+        <td class="text-nowrap"><a asp-action="Formulario" asp-route-id="@h.Id_Horario" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            <form asp-action="Eliminar" asp-route-id="@h.Id_Horario" asp-route-idOdontologo="@sel" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este horario?')"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td></tr> }
+</tbody></table></div>

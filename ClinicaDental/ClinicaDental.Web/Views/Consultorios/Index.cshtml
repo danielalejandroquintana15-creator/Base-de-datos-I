@@ -1,0 +1,8 @@
+@model List<Consultorio>
+@{ ViewData["Title"] = "Consultorios"; }
+<div class="encabezado"><h1><i class="bi bi-door-open"></i> Consultorios</h1><a asp-action="Formulario" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo</a></div>
+<div class="card"><table class="table table-hover mb-0"><thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+<tbody>@foreach (var c in Model) {
+    <tr><td class="fw-semibold">@c.Nombre</td><td>@c.Descripcion</td><td><partial name="_Estado" model="c.Estado" /></td>
+        <td><a asp-action="Formulario" asp-route-id="@c.Id_Consultorio" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a></td></tr> }
+</tbody></table></div>

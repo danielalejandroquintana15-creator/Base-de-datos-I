@@ -1,0 +1,25 @@
+@model List<CobroPendiente>
+@{ ViewData["Title"] = "Cobros pendientes"; }
+<div class="encabezado"><h1><i class="bi bi-cash-coin"></i> Cobros pendientes</h1>
+    <a asp-action="Pagos" class="btn btn-outline-secondary"><i class="bi bi-receipt"></i> Pagos registrados</a></div>
+<p class="text-muted">Consultas finalizadas con saldo por cobrar. Total = costo de la consulta + tratamientos. Se puede cobrar todo o una parte (pago parcial); el resto queda como saldo pendiente del paciente.</p>
+<form class="mb-3" method="get"><div class="input-group" style="max-width:420px">
+    <input name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Paciente o CI" />
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Fecha</th><th>Paciente</th><th>Odontólogo</th><th class="text-end">Total</th><th class="text-end">Pagado</th><th class="text-end">Saldo</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td>@c.Fecha.Fecha() @c.Hora.Hm()</td>
+            <td class="fw-semibold"><a asp-controller="Pacientes" asp-action="EstadoCuenta" asp-route-id="@c.Id_Paciente" class="text-decoration-none">@c.Paciente</a><div class="small text-muted">CI @c.CI_NIT · @c.Especialidad</div></td>
+            <td>@c.Odontologo</td>
+            <td class="text-end">@c.Total.Bs()<div class="small text-muted">consulta @c.Costo_Consulta.Bs() + trat. @c.Total_Tratamientos.Bs()</div></td>
+            <td class="text-end">@c.Pagado.Bs()</td><td class="text-end fw-bold text-danger">@c.Saldo.Bs()</td>
+            <td><partial name="_EstadoCuenta" model="c.Estado_Cuenta" /></td>
+            <td><a asp-action="Cobrar" asp-route-id="@c.Id_Consulta" class="btn btn-sm btn-success"><i class="bi bi-cash"></i> @(c.Num_Pagos > 0 ? "Abonar" : "Cobrar")</a></td></tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="8" class="text-muted">No hay cobros pendientes.</td></tr> }
+    </tbody>
+    @if (Model.Count > 0) { <tfoot><tr><th colspan="5" class="text-end">Saldo total por cobrar</th><th class="text-end">@Model.Sum(x => x.Saldo).Bs()</th><th colspan="2"></th></tr></tfoot> }
+    </table></div></div>

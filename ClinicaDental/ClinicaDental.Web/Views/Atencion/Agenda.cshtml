@@ -1,0 +1,56 @@
+@model List<Cita>
+@{ ViewData["Title"] = "Mi agenda"; var f = (DateTime)ViewBag.Fecha; }
+<div class="encabezado">
+    <h1><i class="bi bi-calendar-check"></i> Mi agenda</h1>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <a asp-route-fecha="@f.AddDays(-1).ToString("yyyy-MM-dd")" class="btn btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+        <input type="date" name="fecha" value="@f.ToString("yyyy-MM-dd")" class="form-control" onchange="this.form.submit()" />
+        <a asp-route-fecha="@f.AddDays(1).ToString("yyyy-MM-dd")" class="btn btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+        <a asp-route-fecha="" class="btn btn-outline-primary">Hoy</a>
+    </form>
+</div>
+<h2 class="h6 text-muted">@f.ToString("dddd, dd 'de' MMMM 'de' yyyy") · @Model.Count(c => c.Estado != "Cancelada") cita(s)</h2>
+<div class="row g-3">
+@foreach (var c in Model.Where(c => c.Estado != "Cancelada"))
+{
+    if (c.EsTurnoAdicional)
+    {
+        <div class="col-md-6 col-xl-4"><div class="card h-100 turno-adicional border-info" style="border-style:dashed!important"><div class="card-body py-2">
+            <div class="d-flex justify-content-between"><div class="h5 mb-0 text-info">@c.Hora.Hm()</div><partial name="_Estado" model="c.Estado" /></div>
+            <span class="badge bg-info text-dark"><i class="bi bi-clock-history"></i> Turno adicional de cita #@c.Id_Cita_Principal</span>
+            <div class="small mt-1">@c.Paciente · @c.Motivo</div>
+        </div></div></div>
+        continue;
+    }
+    <div class="col-md-6 col-xl-4"><div class="card h-100 @(c.Estado_Consulta == "En curso" ? "border border-info" : "")"><div class="card-body">
+        <div class="d-flex justify-content-between"><div class="h4 mb-0">@c.Hora.Hm()@if (c.Turnos_Adicionales > 0) { <span class="small text-info"> – @c.Hora_Fin_Total.Hm()</span> }</div><partial name="_Estado" model="c.Estado" /></div>
+        <div class="small text-muted">Cita #@c.Id_Cita@(c.Turnos_Adicionales > 0 ? $" · +{c.Turnos_Adicionales} turno(s) adicional(es)" : "")</div>
+        <div class="fw-semibold mt-1">@c.Paciente</div>
+        <div class="small text-muted">CI @c.CI_NIT · @c.Especialidad · @c.Consultorio</div>
+        <div class="small mt-1">@c.Motivo</div>
+        <div class="mt-3 d-flex gap-2">
+            @if (c.Estado == EstadosCita.Pendiente)
+            {
+                <form asp-action="Iniciar" method="post"><input type="hidden" name="idCita" value="@c.Id_Cita" />
+                    <button class="btn btn-primary btn-sm"><i class="bi bi-play-circle"></i> @(c.Id_Consulta == null ? "Iniciar consulta" : "Continuar consulta")</button></form>
+            }
+            else if (c.Id_Consulta != null)
+            {
+                <a asp-action="Consulta" asp-route-id="@c.Id_Consulta" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i> Ver consulta</a>
+            }
+            <a asp-controller="Pacientes" asp-action="Historial" asp-route-id="@c.Id_Paciente" class="btn btn-outline-secondary btn-sm"><i class="bi bi-journal-medical"></i> Historial</a>
+        </div>
+        @if (c.Estado == EstadosCita.Pendiente)
+        {
+            <details class="mt-2 small"><summary class="text-info">Necesito más tiempo (+ turno)</summary>
+            <form asp-action="AgregarTurno" method="post" class="d-flex gap-1 mt-1">
+                <input type="hidden" name="idCita" value="@c.Id_Cita" />
+                <input type="number" name="cantidad" value="1" min="1" max="6" class="form-control form-control-sm" style="width:64px" />
+                <input name="motivo" value="Tiempo adicional por tratamiento" minlength="5" maxlength="250" class="form-control form-control-sm" required />
+                <button class="btn btn-sm btn-info">Agregar</button>
+            </form></details>
+        }
+    </div></div></div>
+}
+@if (!Model.Any(c => c.Estado != "Cancelada")) { <div class="col-12"><div class="alert alert-light">No tiene citas para este día.</div></div> }
+</div>

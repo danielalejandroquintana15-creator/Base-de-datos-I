@@ -1,0 +1,28 @@
+@model List<Usuario>
+@{ ViewData["Title"] = "Usuarios"; }
+<div class="encabezado">
+    <h1><i class="bi bi-person-gear"></i> Usuarios</h1>
+    <a asp-action="Crear" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo usuario</a>
+</div>
+<form class="mb-3" method="get"><div class="input-group" style="max-width:420px">
+    <input name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Buscar por nombre, usuario o correo" />
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Nombre</th><th>Usuario</th><th>Correo</th><th>Rol</th><th>Especialidades</th><th>Clave</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.NombreCompleto</td><td><code>@u.Nombre_Usuario</code></td><td>@u.Email</td><td>@u.Nombre_Rol</td>
+            <td class="small">@u.Especialidades</td>
+            <td><partial name="_Estado" model="u.Estado_Clave" /></td>
+            <td><partial name="_Estado" model="u.Estado" /></td>
+            <td class="small">@(u.Ultimo_Acceso?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+            <td class="text-nowrap">
+                <a asp-action="Editar" asp-route-id="@u.Id_Usuario" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+                <form asp-action="RestablecerClave" asp-route-id="@u.Id_Usuario" method="post" class="d-inline" onsubmit="return confirm('¿Generar una nueva contraseña temporal y enviarla a @u.Email?')">
+                    <button class="btn btn-sm btn-outline-warning" title="Restablecer contraseña"><i class="bi bi-key"></i></button></form>
+            </td>
+        </tr>
+    }
+    </tbody></table></div></div>

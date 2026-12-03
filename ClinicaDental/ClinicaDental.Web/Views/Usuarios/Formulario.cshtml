@@ -1,0 +1,62 @@
+@model UsuarioVM
+@{
+    var nuevo = Model.Usuario.Id_Usuario == 0;
+    ViewData["Title"] = nuevo ? "Nuevo usuario" : "Editar usuario";
+    var idOdo = Model.Roles.FirstOrDefault(r => r.Nombre_Rol == Roles.Odontologo)?.Id_Rol ?? 0;
+}
+<div class="encabezado"><h1>@ViewData["Title"]</h1><a asp-action="Index" class="btn btn-outline-secondary">Volver</a></div>
+<div class="card" style="max-width:820px"><div class="card-body">
+<form method="post" asp-action="@(nuevo ? "Crear" : "Editar")">
+    <input type="hidden" asp-for="Usuario.Id_Usuario" />
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Nombre *</label><input asp-for="Usuario.Nombre" class="form-control" required /></div>
+        <div class="col-md-6"><label class="form-label">Apellido *</label><input asp-for="Usuario.Apellido" class="form-control" required /></div>
+        <div class="col-md-6"><label class="form-label">Nombre de usuario *</label>
+            @if (nuevo) { <input asp-for="Usuario.Nombre_Usuario" class="form-control" required minlength="4" maxlength="30" pattern="[A-Za-z0-9._]{4,30}" title="Letras, números, punto o guion bajo (4 a 30)" /> }
+            else { <input asp-for="Usuario.Nombre_Usuario" class="form-control" readonly /> }
+        </div>
+        <div class="col-md-6"><label class="form-label">Correo electrónico *</label><input asp-for="Usuario.Email" type="email" class="form-control" required />
+            @if (nuevo) { <div class="form-text">La contraseña temporal se enviará a este correo.</div> }</div>
+        <div class="col-md-6"><label class="form-label">Rol *</label>
+            <select asp-for="Usuario.Id_Rol" class="form-select" id="rol" required>
+                <option value="">-- Seleccione --</option>
+                @foreach (var r in Model.Roles) { <option value="@r.Id_Rol">@r.Nombre_Rol</option> }
+            </select></div>
+        @if (!nuevo)
+        {
+            <div class="col-md-6"><label class="form-label">Estado</label>
+                <select asp-for="Usuario.Estado" class="form-select"><option>Activo</option><option>Inactivo</option></select></div>
+        }
+        <div class="col-12" id="bloqueEsp">
+            <label class="form-label">Especialidades del odontólogo *</label>
+            <div class="row">
+            @foreach (var e in Model.TodasEspecialidades)
+            {
+                <div class="col-md-4"><div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="Especialidades" value="@e.Id_Especialidad" id="esp@(e.Id_Especialidad)" @(Model.Especialidades.Contains(e.Id_Especialidad) ? "checked" : "") />
+                    <label class="form-check-label" for="esp@(e.Id_Especialidad)">@e.Nombre</label></div></div>
+            }
+            </div>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button class="btn btn-primary"><i class="bi bi-save"></i> @(nuevo ? "Crear y enviar contraseña" : "Guardar cambios")</button>
+    </div>
+</form>
+</div></div>
+@if (!nuevo)
+{
+    <div class="card mt-3" style="max-width:820px"><div class="card-body d-flex justify-content-between align-items-center">
+        <div><b>Contraseña:</b> <partial name="_Estado" model="Model.Usuario.Estado_Clave" />
+            <div class="small text-muted">Genera una nueva contraseña temporal, la envía por correo y desbloquea la cuenta.</div></div>
+        <form asp-action="RestablecerClave" asp-route-id="@Model.Usuario.Id_Usuario" method="post" onsubmit="return confirm('¿Enviar nueva contraseña temporal?')">
+            <button class="btn btn-outline-warning"><i class="bi bi-key"></i> Restablecer contraseña</button></form>
+    </div></div>
+}
+@section Scripts {
+<script>
+    const rol = document.getElementById('rol'), b = document.getElementById('bloqueEsp');
+    const ver = () => b.style.display = rol.value == '@idOdo' ? '' : 'none';
+    rol.addEventListener('change', ver); ver();
+</script>
+}

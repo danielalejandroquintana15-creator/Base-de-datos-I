@@ -1,0 +1,10 @@
+@model MetodoPago
+@{ ViewData["Title"] = Model.Id_Metodo_Pago == 0 ? "Nuevo método de pago" : "Editar método de pago"; }
+<div class="encabezado"><h1>@ViewData["Title"]</h1><a asp-action="Index" class="btn btn-outline-secondary">Volver</a></div>
+<div class="card" style="max-width:560px"><div class="card-body"><form method="post">
+    <input type="hidden" asp-for="Id_Metodo_Pago" />
+    <div class="mb-3"><label class="form-label">Nombre *</label><input asp-for="Nombre" class="form-control" required /></div>
+    <div class="mb-3"><label class="form-label">Descripción</label><input asp-for="Descripcion" class="form-control" /></div>
+    <div class="mb-3"><label class="form-label">Estado</label><select asp-for="Estado" class="form-select"><option>Activo</option><option>Inactivo</option></select></div>
+    <button class="btn btn-primary"><i class="bi bi-save"></i> Guardar</button>
+</form></div></div>
