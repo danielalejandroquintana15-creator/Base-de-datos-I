@@ -14,9 +14,29 @@ ClinicaDental.sln
 ├── ClinicaDental.Datos       → acceso a datos con ADO.NET (Microsoft.Data.SqlClient); SOLO llama procedimientos almacenados
 ├── ClinicaDental.Negocio     → reglas de negocio: validaciones, política y hash de contraseñas (PBKDF2), envío de correos (IEmailService)
 ├── ClinicaDental.Web         → capa de presentación MVC: Controllers + Views (Razor, Bootstrap 5), autenticación por cookies con roles
-└── BaseDeDatos               → 01_Tablas.sql, 02_ProcedimientosAlmacenados.sql, 03_DatosIniciales.sql, 04_Migracion_Iteracion3.sql (solo para bases ya creadas), 05_Fix_CambioClave.sql (solo si el cambio de contraseña falla en una base ya creada), CAMBIOS_BD.md (cambios respecto a tu script original), original/ClinicaDB_original_Daniel.sql (tu script sin tocar)
+├── docs                      → diagrama ER (notación Chen) y diccionario: `ClinicaDB_nuevo.drawio` y los PNG exportados
+└── BaseDeDatos               → 01_Tablas.sql, 02_ProcedimientosAlmacenados.sql, 03_DatosIniciales.sql, 04_Migracion_Iteracion3.sql (solo para bases ya creadas), 05_Fix_CambioClave.sql (solo si el cambio de contraseña falla en una base ya creada), 06_DatosDemo.sql (datos ficticios de la presentación), CAMBIOS_BD.md, original/ClinicaDB_original_Daniel.sql
 ```
 Flujo: **Vista → Controlador (Web) → BLL (Negocio) → DAL (Datos) → Procedimiento almacenado (SQL Server)**.
+
+## Modelo de datos
+
+`ClinicaDB` tiene **16 tablas**, definidas en `BaseDeDatos/01_Tablas.sql` (esa es la fuente de verdad; el diagrama se contrastó contra ese script):
+
+Rol, Usuario, Horario_Doctor, Especialidad, Odontologo_Especialidad, Paciente, Historial_Clinico, Consultorio, Cita, Consulta, Diagnostico, Consulta_Diagnostico, Tratamiento, Consulta_Tratamiento, Metodo_Pago y Pago.
+
+Relaciones del modelo actual:
+
+- **Usuario–Especialidad** es N:N, por `Odontologo_Especialidad`.
+- **Cita** exige una **Especialidad** (`Id_Especialidad` obligatorio). El costo de esa consulta se copia en `Cita.Costo_Consulta` al reservar.
+- **Especialidad** ofrece **Tratamiento** (cada tratamiento pertenece a una especialidad).
+- **Cita → Cita** con dos significados: `Id_Cita_Origen` (reprogramación) e `Id_Cita_Principal` (turno adicional de 20 minutos).
+- **Usuario** cobra el pago (`Id_Usuario_Cobro`) y lo anula (`Id_Usuario_Anula`).
+- **Pago** liquida **Consulta** en 1:N: una consulta admite varios abonos. El saldo y el estado (Pendiente / Parcial / Pagado) los calcula la vista `vw_Cuenta_Consulta`; los pagos anulados no suman.
+
+![Diagrama entidad-relación de ClinicaDB](docs/ClinicaDB_nuevo.png)
+
+El diccionario de columnas está en [docs/ClinicaDB_nuevo_diccionario.png](docs/ClinicaDB_nuevo_diccionario.png) y el archivo editable en [docs/ClinicaDB_nuevo.drawio](docs/ClinicaDB_nuevo.drawio). El documento del curso, con el esquema, la normalización y la instalación, está en [Proyecto/README.md](../Proyecto/README.md).
 
 ## Requisitos
 - **Visual Studio 2022** (17.8 o más nuevo, con la carga de trabajo "Desarrollo de ASP.NET y web") **o** VS Code con la extensión C# Dev Kit.
@@ -28,9 +48,11 @@ Flujo: **Vista → Controlador (Web) → BLL (Negocio) → DAL (Datos) → Proce
    1. `BaseDeDatos/01_Tablas.sql` (crea ClinicaDB; si ya existía, la borra y la vuelve a crear)
    2. `BaseDeDatos/02_ProcedimientosAlmacenados.sql`
    3. `BaseDeDatos/03_DatosIniciales.sql`
+   4. `BaseDeDatos/06_DatosDemo.sql` (pacientes, citas, consultas y pagos de la demostración; es idempotente y no borra lo que ya exista)
 
-   *(Si ya tenías `ClinicaDB` creada con la versión anterior y quieres conservar los datos: ejecuta `04_Migracion_Iteracion3.sql` y después `02_ProcedimientosAlmacenados.sql`, en vez de recrear la base.)*
-   *(Si en una base ya creada la pantalla de cambio de contraseña no deja guardar y sale un error de base de datos, ejecuta `05_Fix_CambioClave.sql`: vuelve a crear los 4 objetos que usa ese flujo y no toca datos.)*
+   `04_Migracion_Iteracion3.sql` y `05_Fix_CambioClave.sql` no forman parte de una base nueva: `01` y `02` ya traen la anulación de pagos y los procedimientos del cambio de clave. Úsalos solo si la base ya existía:
+   - conservar datos de una versión anterior: `04_Migracion_Iteracion3.sql` y después otra vez `02_ProcedimientosAlmacenados.sql`;
+   - la pantalla de cambio de contraseña falla con un error de base de datos: `05_Fix_CambioClave.sql` (vuelve a crear los 4 objetos de ese flujo y no toca datos).
 2. **Cadena de conexión:** en `ClinicaDental.Web/appsettings.json`, poné la de tu servidor:
    ```json
    "ClinicaDB": "Server=localhost\\SQLEXPRESS;Database=ClinicaDB;Trusted_Connection=True;TrustServerCertificate=True;"
@@ -71,6 +93,16 @@ Flujo: **Vista → Controlador (Web) → BLL (Negocio) → DAL (Datos) → Proce
 | Odontólogo | `odontologo.prueba` | `Odontologo#2026` | especialidades: Odontología General, Operatoria Dental y Endodoncia · horario lunes a sábado 08:00–12:00 y 14:00–18:00, turnos de 20 min |
 
 El `admin` original (`Admin#2026`, temporal) se mantiene. **Los usuarios de prueba son solo para pruebas:** en producción desactivalos (*Usuarios → Editar → Inactivo*) o borrá ese bloque del script.
+
+`06_DatosDemo.sql` agrega estos usuarios, también con Estado_Clave = *Activa*. Si `dra.roca` ya existe, el script no hace nada.
+
+| Rol | Usuario | Contraseña | Especialidades |
+|---|---|---|---|
+| Odontólogo | `dra.roca` | `Roca#Demo2026` | Odontología General, Periodoncia, Estética Dental |
+| Odontólogo | `dr.justiniano` | `Justiniano#Demo2026` | Endodoncia, Operatoria Dental, Cirugía Oral |
+| Odontólogo | `dra.vaca` | `Vaca#Demo2026` | Odontopediatría, Odontología General |
+| Odontólogo | `dr.parada` | `Parada#Demo2026` | Cirugía Oral, Endodoncia, Estética Dental |
+| Secretaria | `lucia.franco` | `Franco#Demo2026` | — |
 
 ## Roles
 | Rol | Qué puede hacer |
