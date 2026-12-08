@@ -13,9 +13,97 @@ El sistema resultante es una aplicación web en C# / ASP.NET Core MVC (.NET 8) s
 
 ## Narración del cliente
 
-En la clínica anotan la cita (nombre, fecha, hora y motivo) en una agenda o en el celular, y la atención en fichas. Para dar un turno hay que mirar qué doctor y qué consultorio están libres. Si el paciente cancela o no viene, se anota para reacomodar la agenda. Cuando vuelve, hay que buscar las fichas anteriores para ver diagnósticos, tratamientos y observaciones. Los pagos se anotan aparte y se intentan ligar a la atención.
+Actualmente, en la clínica llevamos el control de las citas y la atención de los pacientes de forma manual. Cuando un paciente quiere sacar una cita, anotamos su nombre, la fecha, la hora y el motivo de la consulta en una agenda o en el celular. También tenemos fichas donde vamos registrando la información de las atenciones que se realizan.
 
-La entrevista completa (20 preguntas) está en `Proyecto/Avance.md`. Este documento describe el modelo que quedó implementado después de esa entrevista.
+Para organizar las citas tenemos que revisar constantemente los horarios disponibles de los doctores y de los consultorios. Cuando un paciente cancela o no se presenta, lo anotamos para tenerlo en cuenta y poder reorganizar la agenda. El problema es que, al manejar la información de esta manera, algunas veces cuesta encontrar rápidamente los datos de un paciente o recordar qué atención recibió anteriormente.
+
+Con los pacientes que ya han venido varias veces también tenemos que buscar sus fichas anteriores para revisar sus diagnósticos, tratamientos y observaciones. Esto puede tomar tiempo, especialmente cuando se necesita consultar información de una atención pasada.
+
+En cuanto a los pagos, normalmente los registramos de forma manual y tratamos de relacionarlos con la atención realizada. Aunque este método nos permite trabajar actualmente, consideramos que podría ser más eficiente si toda la información estuviera organizada en un solo lugar y pudiéramos encontrarla rápidamente.
+
+Lo que más nos gustaría mejorar es la organización de las citas y de la información de los pacientes. También sería útil tener un mejor control de las consultas realizadas, los diagnósticos, tratamientos y pagos, sin tener que revisar diferentes agendas, fichas o anotaciones.
+
+## Preguntas y respuestas de la entrevista
+
+### 1. ¿Cómo registran actualmente las citas de los pacientes?
+
+Actualmente las citas las vamos anotando de forma manual, principalmente en una agenda y, en algunos casos, en el celular. Ahí vamos colocando la fecha, hora y nombre del paciente.
+
+### 2. ¿Qué información solicitan cuando un paciente quiere sacar una cita?
+
+Normalmente pedimos el nombre del paciente, número de teléfono, el motivo de la consulta y el día y hora que desea. Si es un paciente que ya conocemos, también revisamos sus datos anteriores.
+
+### 3. ¿Quién se encarga de registrar las citas?
+
+Generalmente la persona que está encargada de la atención en ese momento es quien anota la cita. Dependiendo del día, puede hacerlo la recepción o alguno de los doctores.
+
+### 4. ¿Un paciente puede tener más de una cita?
+
+Sí, claro. Un paciente puede venir varias veces, dependiendo del tratamiento que necesite. Por ejemplo, puede tener una cita para una revisión y después otras para continuar con su tratamiento.
+
+### 5. ¿Cómo saben qué doctor atenderá al paciente?
+
+Lo coordinamos de acuerdo con la disponibilidad del doctor y el tipo de atención que necesita el paciente. Normalmente lo anotamos junto con la cita para saber quién estará encargado.
+
+### 6. ¿Cómo asignan el consultorio para cada cita?
+
+Se revisa qué consultorio está disponible y se coordina con el doctor que atenderá. Esto normalmente lo tenemos presente en la agenda o lo comunicamos entre nosotros.
+
+### 7. ¿Qué pasa cuando un paciente cancela o no se presenta?
+
+Cuando cancela, simplemente anotamos que la cita fue cancelada y, si desea, se le busca otro horario. Si no se presenta, normalmente lo registramos en la agenda para tenerlo en cuenta.
+
+### 8. ¿Qué información registran cuando se atiende a un paciente?
+
+Anotamos los datos más importantes de la atención, como el motivo por el que vino, lo que se encontró durante la revisión, el diagnóstico y el tratamiento que se realizó o que se recomienda.
+
+### 9. ¿Cómo registran actualmente los diagnósticos?
+
+Los diagnósticos se anotan de manera manual en las fichas o registros del paciente. Dependiendo de la atención, se pueden registrar uno o varios diagnósticos.
+
+### 10. ¿Un paciente puede recibir varios tratamientos durante una misma consulta?
+
+Sí. En una misma consulta se puede realizar más de un procedimiento o tratamiento, dependiendo de lo que necesite el paciente.
+
+### 11. ¿Cómo llevan el historial de los pacientes?
+
+Tenemos los datos y antecedentes en registros físicos y fichas de los pacientes. Cuando vuelve una persona, buscamos su información para revisar lo que se le realizó anteriormente.
+
+### 12. ¿Qué información guardan sobre los tratamientos?
+
+Principalmente anotamos qué tratamiento se realizó, la cantidad o las veces que se realizó y algunas observaciones relacionadas con la atención.
+
+### 13. ¿El costo de un tratamiento puede cambiar con el tiempo?
+
+Sí, los precios pueden cambiar. Por eso es importante saber cuánto costaba el tratamiento en el momento en que se atendió al paciente y no solamente tener el precio actual.
+
+### 14. ¿Cómo registran actualmente los pagos?
+
+Los pagos se registran de manera manual. Normalmente anotamos cuánto pagó el paciente y lo relacionamos con la atención que recibió.
+
+### 15. ¿Qué métodos de pago reciben?
+
+Recibimos principalmente efectivo, tarjeta, QR y transferencia, dependiendo de la disponibilidad y de lo que prefiera el paciente.
+
+### 16. ¿Permiten realizar pagos parciales?
+
+Actualmente, por lo general, se trata de completar el pago correspondiente a la atención. Si se presenta algún caso diferente, se coordina directamente con el paciente.
+
+### 17. ¿Quiénes necesitan consultar la información de los pacientes?
+
+Principalmente los doctores y la persona encargada de la atención o administración, porque necesitan consultar las citas, los datos del paciente y la información de las atenciones anteriores.
+
+### 18. ¿Qué información sería importante poder consultar rápidamente?
+
+Sería útil poder buscar rápidamente los datos del paciente, sus próximas citas, las consultas anteriores, los diagnósticos y tratamientos que recibió, además de los pagos realizados.
+
+### 19. ¿Qué problemas tienen actualmente al trabajar de esta manera?
+
+El principal problema es que la información está distribuida entre agendas, fichas y anotaciones. A veces cuesta encontrar rápidamente los datos de un paciente o saber qué se hizo en una consulta anterior. También puede ser difícil llevar un control ordenado de las citas y los pagos.
+
+### 20. ¿Qué espera obtener con un sistema para la clínica?
+
+Esperamos poder tener toda la información más organizada en un solo lugar, poder consultar los datos de los pacientes y sus historiales con mayor facilidad, controlar mejor las citas y tener un registro más ordenado de las consultas, tratamientos y pagos.
 
 ## Objetivos
 
@@ -33,13 +121,13 @@ Entra en el sistema lo que crean los scripts y usa la aplicación web:
 - pacientes con un historial clínico;
 - citas (incluida la reprogramación y el turno adicional), consultas, odontograma y pagos parciales o anulados.
 
-Queda fuera de esta base, porque no hay tablas ni procedimientos para ello: hospitalización, salas y camas, recetas, stock de medicamentos, seguros, personal administrativo ajeno a los tres roles, y el diagrama de clases UML que pide la guía. `Historial_Clinico.Medicamentos` es un texto con lo que el paciente ya toma, no un inventario.
+`Historial_Clinico.Medicamentos` guarda el texto de los medicamentos que el paciente ya toma.
 
-# Fase 1 — Diseño conceptual e intermedio
+# Diseño del modelo
 
-## Requerimiento 1: Diagrama de Clases UML
+## Modelo entidad-relación
 
-La guía pide un diagrama de clases UML (clases, atributos con tipo y PK, asociaciones, generalización, composición o agregación, y multiplicidades). En el repositorio el diseño entregado es un **diagrama entidad-relación en notación Chen**, de dos páginas, contrastado con `01_Tablas.sql`. El archivo editable es `ClinicaDental/docs/ClinicaDB_nuevo.drawio`. Los PNG de la raíz (`diagrama.png`, `diagrama.drawio.png`, `Diagrama_ER_Clinica_v2.png`) son la versión anterior y se dejan en su lugar.
+El diseño es un **diagrama entidad-relación en notación Chen**, de dos páginas, alineado con `01_Tablas.sql`. El archivo editable es `ClinicaDental/docs/ClinicaDB_nuevo.drawio`.
 
 ![Diagrama entidad-relación de ClinicaDB, notación Chen](../ClinicaDental/docs/ClinicaDB_nuevo.png)
 
@@ -60,7 +148,7 @@ Dos precisiones que el dibujo resume y el script detalla:
 
 El pie del diccionario nombra las vistas `vw_Cita`, `vw_Cuenta_Consulta`, `vw_Pago` y `vw_Usuario`, definidas en `02_ProcedimientosAlmacenados.sql`.
 
-## Requerimiento 2: Mapeo Objeto-Relacional
+## Esquema relacional
 
 Notación de las 16 tablas. `{PK}` clave primaria, `{FK→TABLA}` clave foránea, `{UQ}` único, y el resto de columnas según `01_Tablas.sql`.
 
@@ -162,7 +250,7 @@ Restricciones que el script nombra y que cambian el significado de una columna:
 | Consulta → Pago ("Liquida") | 1:N (varios abonos). El total, lo pagado, el saldo y el estado de cuenta no se guardan en `Pago`: los calcula `vw_Cuenta_Consulta` |
 | Usuario → Pago ("Cobra" y "Anula") | 1:N opcionales |
 
-## Requerimiento 3: Normalización
+## Normalización
 
 ### Dependencias funcionales
 
@@ -201,9 +289,9 @@ No hay dependencia transitiva de un atributo que no es clave hacia otro que tamp
 
 Con eso el esquema está en 3FN. Las copias de precio y de saldo son históricas y el CHECK o la columna calculada impiden que se contradigan entre sí.
 
-# Fase 2 — Implementación en SQL
+# Implementación en SQL
 
-## Requerimiento 4: Script DDL completo
+## Script de tablas
 
 El DDL está en `ClinicaDental/BaseDeDatos/01_Tablas.sql`. Crea `ClinicaDB` (si ya existía, la borra), las 16 tablas, las PK, las FK, los UNIQUE, los CHECK, los DEFAULT y estos índices:
 
@@ -220,11 +308,11 @@ Política de borrado y de actualización de las FK, tal como está escrita en el
 | `FK_OE_Usuario`, `FK_Horario_Usuario` | CASCADE | no se declara (SQL Server usa NO ACTION) |
 | las otras 21 FK | no se declara (NO ACTION) | no se declara (NO ACTION) |
 
-La guía pide ON DELETE y ON UPDATE explícitos en todas las FK. En este script solo dos FK escriben `ON DELETE CASCADE`; el resto deja el predeterminado.
+`FK_OE_Usuario` y `FK_Horario_Usuario` usan `ON DELETE CASCADE`. En las demás el script deja el predeterminado de SQL Server, NO ACTION, tanto al borrar como al actualizar.
 
 `02_ProcedimientosAlmacenados.sql` crea las vistas y los procedimientos. `04_Migracion_Iteracion3.sql` agrega, en una base ya creada, `Motivo_Anulacion`, `Id_Usuario_Anula`, `Fecha_Anulacion`, `FK_Pago_UsuAnula` y `CK_Pago_Anulacion`. `05_Fix_CambioClave.sql` vuelve a crear `vw_Usuario`, `sp_Usuario_ObtenerPorId`, `sp_Usuario_CambiarClave` y `sp_Usuario_EstablecerClaveTemporal`.
 
-## Requerimiento 5: Datos de prueba (DML - INSERT)
+## Datos de prueba
 
 `03_DatosIniciales.sql` carga el catálogo y los usuarios de arranque:
 
@@ -250,17 +338,13 @@ La guía pide ON DELETE y ON UPDATE explícitos en todas las FK. En este script 
 
 Las fechas del script van del 16 de noviembre al 7 de diciembre de 2026 en el pasado, y del 8 al 12 de diciembre de 2026 en la agenda. Los montos respetan `CK_Pago_Saldo`. Los nombres, CI y correos son ficticios (`@example.com` y `@clinicasonrie.com`).
 
-La guía del hospital pide, entre otros, 5 médicos, 15 pacientes, 20 consultas, 3 hospitalizaciones y 20 medicamentos de stock. Aquí hay odontólogos, 25 pacientes y 33 consultas. No hay hospitalizaciones ni stock: ese caso no está modelado.
+## Consultas
 
-## Requerimiento 6: Consultas SQL requeridas
-
-La guía lista 15 consultas del hospital (médicos y especialidad principal, pacientes hospitalizados, stock bajo el mínimo, recetas del día, ocupación de salas, personal por turno, etc.). Esas 15 sentencias y un `informe_consultas.md` con sus capturas no están en el repositorio. `ClinicaDental/capturas/` documenta las pantallas de la aplicación, no esas consultas.
-
-Lo que sí existe son las consultas de operación de la clínica, dentro de vistas y procedimientos. Las que responden a una consulta del negocio, y no solo a un ABM de una fila, son:
+Las consultas de operación de la clínica están en vistas y procedimientos. Las que arman un listado del negocio, además del alta y la edición de una fila, son:
 
 | Objeto | Qué devuelve |
 |---|---|
-| `sp_Cita_HorariosDisponibles` | turnos libres de un odontólogo en una fecha, descontando citas no canceladas y, si se pide, los turnos adicionales consecutivos |
+| `sp_Cita_HorariosDisponibles` | turnos libres de un odontólogo en una fecha, descontando citas no canceladas, y los turnos adicionales consecutivos cuando se indican |
 | `sp_Cita_Listar` | agenda, con filtros, desde `vw_Cita` |
 | `sp_Consultorio_Disponibles` | consultorios libres en una fecha y hora |
 | `sp_Odontologo_Listar` | odontólogos activos, con sus especialidades |
@@ -272,9 +356,9 @@ Lo que sí existe son las consultas de operación de la clínica, dentro de vist
 | `sp_Pago_Listar` | pagos con método, quien cobró y datos de anulación (`vw_Pago`) |
 | `sp_Dashboard_Resumen` | resumen del día para la pantalla de inicio, contando como cobrado solo el estado `Pagado` |
 
-## Requerimiento 7: Vistas
+## Vistas
 
-Hay cuatro vistas en `02_ProcedimientosAlmacenados.sql` (la guía pide al menos tres):
+Hay cuatro vistas en `02_ProcedimientosAlmacenados.sql`:
 
 | Vista | Para qué sirve |
 |---|---|
@@ -328,7 +412,7 @@ Cadena de la aplicación, en `ClinicaDental/ClinicaDental.Web/appsettings.json`:
 Server=localhost\SQLEXPRESS;Database=ClinicaDB;Trusted_Connection=True;TrustServerCertificate=True;
 ```
 
-El correo se configura en la misma sección `Smtp`, con los placeholders `TU_CORREO@gmail.com` y `TU_CONTRASENA_DE_APLICACION`. Los pasos están en `ClinicaDental/README.md`. Este documento no copia ninguna clave de aplicación.
+El correo se configura en la misma sección `Smtp`, con los placeholders `TU_CORREO@gmail.com` y `TU_CONTRASENA_DE_APLICACION`. Los pasos están en `ClinicaDental/README.md`.
 
 Para levantar la web, desde la carpeta del repositorio:
 
