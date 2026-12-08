@@ -445,3 +445,484 @@ De `06_DatosDemo.sql` (Estado_Clave = Activa):
 | Odontologo | `dr.parada` | `Parada#Demo2026` | Cirugía Oral, Endodoncia, Estética Dental |
 | Secretaria | `lucia.franco` | `Franco#Demo2026` | — |
 
+
+# Casos de uso
+
+El sistema tiene tres roles: **Administrador**, **Secretaria** y **Odontologo** (así está escrito en la tabla `Rol`; en pantalla el tercer rol se muestra como Odontologo). El menú lateral se divide en tres bloques: **Odontólogo** (solo el odontólogo), **Secretaría** (secretaria y administrador) y **Administración** (solo el administrador).
+
+El administrador usa, además de sus paneles, todos los de secretaría: pacientes, citas, cobros y anulación de pagos. La atención clínica (agenda del día, consulta y odontograma) es solo del odontólogo, y cada acción comprueba que la cita sea suya.
+
+Una contraseña en estado `Temporal` o `Expirada` deja al usuario únicamente en *Cambiar contraseña* hasta que defina una nueva.
+
+## Permisos por rol
+
+| Panel | Administrador | Secretaria | Odontologo |
+|---|:-:|:-:|:-:|
+| Inicio (resumen del día). El odontólogo entra directo a *Mi agenda* | ✔ | ✔ | — |
+| Mi agenda | — | — | ✔ |
+| Consulta con odontograma | — | — | ✔ (solo sus citas) |
+| Pacientes: listado e historial | ✔ | ✔ | ✔ (solo lectura) |
+| Registrar o editar paciente | ✔ | ✔ | — |
+| Estado de cuenta del paciente | ✔ | ✔ | — |
+| Reservar cita y agenda de citas | ✔ | ✔ | — |
+| Cobros: pendientes, cobrar, recibo, pagos y anular | ✔ | ✔ | — |
+| Usuarios | ✔ | — | — |
+| Especialidades | ✔ | — | — |
+| Tratamientos | ✔ | — | — |
+| Horarios | ✔ | — | — |
+| Consultorios | ✔ | — | — |
+| Diagnósticos (catálogo) | ✔ | — | — |
+| Métodos de pago | ✔ | — | — |
+| Cambiar contraseña y salir | ✔ | ✔ | ✔ |
+| Login, olvidé mi contraseña, restablecer y acceso denegado | público | público | público |
+
+## Comunes
+
+Estas pantallas las usan los tres roles. El ingreso, la recuperación y el acceso denegado están abiertos sin sesión.
+
+### CU-C01 — Iniciar sesión
+
+Cualquier usuario registrado entra con su nombre de usuario o su correo y su contraseña.
+
+1. Abrir `/Cuenta/Login`.
+2. Escribir usuario y contraseña.
+3. El sistema valida el hash PBKDF2, registra el acceso y abre *Inicio* (administrador y secretaria) o *Mi agenda* (odontólogo).
+4. Si la contraseña es temporal, abre *Cambiar contraseña*.
+
+Un usuario inactivo no ingresa: «El usuario está inactivo. Comuníquese con el administrador.» Una contraseña incorrecta indica cuántos intentos quedan. Si el usuario no existe, el mensaje es el mismo que el de contraseña incorrecta.
+
+![Pantalla de inicio de sesión](../ClinicaDental/docs/casos_uso/publico_01_login.png)
+
+![Mensaje cuando el usuario o la contraseña no coinciden](../ClinicaDental/docs/casos_uso/publico_02_login_error.png)
+
+### CU-C02 — Bloqueo de cuenta por intentos fallidos
+
+El login frena los intentos repetidos de adivinar la contraseña.
+
+1. Se escribe mal la contraseña.
+2. Cada fallo suma `Intentos_Fallidos` y muestra «Le quedan N intento(s)».
+3. Al quinto fallo la cuenta pasa a `Estado_Clave = Bloqueada`.
+4. Un ingreso posterior, aunque la clave sea la correcta, informa que la cuenta está bloqueada.
+5. Se desbloquea con «¿Olvidó su contraseña?» o cuando el administrador restablece la contraseña.
+
+El máximo es 5 intentos. Una clave temporal nueva o un cambio de contraseña dejan los intentos en 0.
+
+![Aviso de intentos restantes](../ClinicaDental/docs/casos_uso/publico_04_intentos_restantes.png)
+
+![Cuenta bloqueada](../ClinicaDental/docs/casos_uso/publico_05_cuenta_bloqueada.png)
+
+### CU-C03 — Cambio obligatorio de contraseña temporal
+
+La primera vez que un usuario entra con la clave temporal (cuenta nueva o contraseña restablecida por el administrador), el sistema le pide definir la suya.
+
+1. Ingresar con la clave temporal recibida por correo.
+2. Se abre *Cambiar contraseña* con el aviso de que está usando una contraseña temporal.
+3. Escribir la clave actual, la nueva y su confirmación.
+4. Si cumple la política, se guarda, el estado pasa a `Activa` y se entra a *Inicio*.
+
+La nueva contraseña tiene como mínimo 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial, sin espacios y distinta del nombre de usuario. La nueva y la confirmación coinciden, y la clave actual tiene que ser la correcta. Hasta cambiarla no se puede usar el resto del sistema.
+
+![Cambio obligatorio de la contraseña temporal](../ClinicaDental/docs/casos_uso/publico_06_cambio_clave_obligatorio.png)
+
+![Rechazo de una contraseña que no cumple la política](../ClinicaDental/docs/casos_uso/publico_07_clave_debil_rechazada.png)
+
+![Inicio después de cambiar la contraseña](../ClinicaDental/docs/casos_uso/publico_08_clave_cambiada_inicio.png)
+
+### CU-C04 — Recuperar contraseña por correo
+
+Quien no tiene sesión puede recuperar el acceso con el correo registrado.
+
+1. En el login, pulsar «¿Olvidó su contraseña?».
+2. Escribir el correo registrado.
+3. El sistema responde siempre con un mensaje neutro («Si el correo está registrado, recibirá un enlace…») y envía un enlace con token.
+4. Abrir `/Cuenta/Restablecer?token=…`.
+5. Escribir y confirmar la nueva contraseña.
+6. Vuelve al login con el mensaje de éxito.
+
+El token vale 30 minutos. Un enlace inválido o vencido vuelve a la pantalla para pedir otro. La nueva contraseña cumple la misma política del cambio obligatorio. Al restablecer se limpian el bloqueo y el token.
+
+![Formulario de recuperación](../ClinicaDental/docs/casos_uso/publico_03_olvide_clave.png)
+
+![Aviso de que se envió el enlace si el correo existe](../ClinicaDental/docs/casos_uso/publico_10_recuperacion_enviada.png)
+
+![Nueva contraseña a partir del enlace](../ClinicaDental/docs/casos_uso/publico_11_restablecer_con_enlace.png)
+
+### CU-C05 — Cambiar contraseña
+
+Con la sesión abierta, administrador, secretaria y odontólogo cambian su contraseña desde el menú.
+
+1. Menú lateral → *Cambiar contraseña*.
+2. Escribir la clave actual, la nueva y la confirmación.
+3. Guardar.
+
+Rigen las mismas reglas del cambio obligatorio.
+
+![Cambio voluntario de contraseña](../ClinicaDental/docs/casos_uso/publico_12_cambiar_clave_voluntario.png)
+
+### CU-C06 — Acceso denegado por rol
+
+Si secretaria u odontólogo abren una URL de otro rol, el sistema muestra «Acceso denegado — Su rol no tiene permiso para esta página.» Por ejemplo, secretaria en `/Usuarios` u odontólogo en `/Cobros`.
+
+![Acceso denegado para un rol sin permiso](../ClinicaDental/docs/casos_uso/publico_09_acceso_denegado.png)
+
+![Odontólogo al abrir un panel que no le corresponde](../ClinicaDental/docs/casos_uso/odontologo_11_acceso_denegado.png)
+
+## Administrador
+
+Estos paneles son solo de administración. El administrador, además, tiene todos los paneles de secretaría (CU-S01 a CU-S17), incluida la anulación de pagos. Esas pantallas se describen en la sección Secretaria y no se repiten aquí.
+
+### CU-A01 — Ver el panel de inicio
+
+Resumen del día, la misma pantalla que ve la secretaria.
+
+Muestra cuatro indicadores: *Citas de hoy* (pendientes y finalizadas), *Por cobrar* (consultas con saldo y monto; enlaza a Cobros), *Cobrado hoy* y *Pacientes registrados*. Debajo, la tabla «Citas de hoy» con hora, paciente, odontólogo, especialidad, consultorio y estado. Atajos: *Nuevo paciente* y *Reservar cita*.
+
+![Inicio del administrador](../ClinicaDental/docs/casos_uso/admin_01_inicio.png)
+
+### CU-A02 — Listar y buscar usuarios
+
+El panel *Usuarios* lista todas las cuentas.
+
+La tabla muestra nombre, usuario, correo, rol, especialidades (solo odontólogos), estado de la clave (`Activa`, `Temporal`, `Bloqueada`, `Expirada`), estado (`Activo`/`Inactivo`) y último acceso. Se busca por nombre, usuario o correo. Cada fila tiene *Editar* y *Restablecer contraseña*.
+
+![Listado de usuarios](../ClinicaDental/docs/casos_uso/admin_02_usuarios.png)
+
+### CU-A03 — Crear usuario
+
+1. *Usuarios → Nuevo usuario*.
+2. Completar nombre, apellido, nombre de usuario, correo y rol. Si el rol es Odontologo, marcar al menos una especialidad.
+3. *Crear y enviar contraseña*.
+4. El sistema genera una contraseña temporal aleatoria de 10 caracteres que cumple la política, guarda su hash y la envía por correo. La cuenta queda con clave `Temporal`.
+
+El nombre de usuario tiene de 4 a 30 caracteres (letras, números, punto o guion bajo) y es único. El correo es válido y único. El rol es obligatorio. Un odontólogo tiene al menos una especialidad. El administrador no escribe ni ve esa contraseña al crearla. En desarrollo, si el correo falla y `MostrarClaveSiFallaCorreo` está activo, la clave temporal se muestra en pantalla para entregarla a mano.
+
+![Formulario de usuario nuevo](../ClinicaDental/docs/casos_uso/admin_03_usuario_nuevo.png)
+
+![Usuario creado](../ClinicaDental/docs/casos_uso/admin_03b_usuario_creado.png)
+
+### CU-A04 — Editar usuario
+
+En *Usuarios → Editar* se cambian nombre, apellido, correo, rol, estado (Activo/Inactivo) y especialidades. El nombre de usuario no se modifica. Un usuario *Inactivo* ya no puede ingresar.
+
+![Edición de un usuario](../ClinicaDental/docs/casos_uso/admin_03c_usuario_editar.png)
+
+### CU-A05 — Restablecer contraseña y desbloquear la cuenta
+
+1. En *Usuarios*, la cuenta aparece con clave `Bloqueada`, o se quiere forzar un cambio.
+2. Pulsar el botón de la llave (*Restablecer contraseña*) y confirmar.
+3. El sistema genera una nueva clave temporal, la envía por correo y deja la clave en `Temporal` con los intentos en 0.
+4. Al ingresar, la persona tiene que cambiarla.
+
+![Usuario con la cuenta bloqueada](../ClinicaDental/docs/casos_uso/admin_04_usuario_bloqueado.png)
+
+![Contraseña restablecida](../ClinicaDental/docs/casos_uso/admin_04b_clave_restablecida.png)
+
+### CU-A06 — Gestionar especialidades
+
+Listado con nombre, descripción, costo de la consulta (Bs), cantidad de odontólogos y estado. El formulario crea o edita nombre, descripción, costo de consulta y estado.
+
+El nombre es obligatorio y único. El costo no puede ser negativo. Ese costo es el que se copia en cada cita de esa especialidad al reservarla.
+
+![Listado de especialidades](../ClinicaDental/docs/casos_uso/admin_05_especialidades.png)
+
+![Formulario de especialidad](../ClinicaDental/docs/casos_uso/admin_06_especialidad_form.png)
+
+### CU-A07 — Gestionar tratamientos y precios
+
+Listado filtrable por especialidad, con precio, si se aplica a una pieza, turnos adicionales sugeridos y estado. El formulario pide nombre, especialidad, descripción, precio (Bs 0 a 100.000, obligatorio), turnos adicionales sugeridos (0 a 6), estado y si se aplica a una pieza dental.
+
+El nombre tiene al menos 3 caracteres y es único. La especialidad es obligatoria. Si el precio cambia, las consultas ya registradas conservan el precio del momento de la atención. Los turnos sugeridos se proponen al reservar (por ejemplo, una endodoncia puede sugerir 2).
+
+![Listado de tratamientos](../ClinicaDental/docs/casos_uso/admin_07_tratamientos.png)
+
+![Formulario de tratamiento](../ClinicaDental/docs/casos_uso/admin_08_tratamiento_form.png)
+
+### CU-A08 — Gestionar horarios de odontólogos
+
+Listado por odontólogo, con día, hora de inicio, hora de fin y duración del turno. El formulario elige odontólogo, varios días a la vez (de lunes a viernes vienen marcados), desde, hasta y duración del turno (20 minutos es el valor habitual). Los horarios se pueden eliminar.
+
+La clínica atiende de 07:00 a 21:00. La hora de fin es mayor que la de inicio. La duración del turno va de 10 a 240 minutos y no supera el rango. El usuario tiene que ser odontólogo. Un horario no se cruza con otro del mismo odontólogo el mismo día. De estos bloques salen los turnos libres que ve la secretaria al reservar.
+
+![Listado de horarios](../ClinicaDental/docs/casos_uso/admin_09_horarios.png)
+
+![Formulario de horario](../ClinicaDental/docs/casos_uso/admin_10_horario_form.png)
+
+### CU-A09 — Gestionar consultorios
+
+Listado con nombre, descripción y estado, y formulario de alta o edición. En la base el estado puede ser Disponible, Ocupado, Mantenimiento o Inactivo.
+
+El nombre es obligatorio y único. Al reservar solo se ofrecen consultorios disponibles y libres en ese horario.
+
+![Listado de consultorios](../ClinicaDental/docs/casos_uso/admin_11_consultorios.png)
+
+![Formulario de consultorio](../ClinicaDental/docs/casos_uso/admin_12_consultorio_form.png)
+
+### CU-A10 — Gestionar el catálogo de diagnósticos
+
+Listado de nombre y descripción, y formulario de alta o edición. El odontólogo elige de este catálogo al registrar diagnósticos en la consulta.
+
+El nombre es obligatorio y único.
+
+![Listado de diagnósticos](../ClinicaDental/docs/casos_uso/admin_13_diagnosticos.png)
+
+![Formulario de diagnóstico](../ClinicaDental/docs/casos_uso/admin_14_diagnostico_form.png)
+
+### CU-A11 — Gestionar métodos de pago
+
+Listado de los métodos (en los datos de demostración: efectivo, tarjeta, pago QR y transferencia) con estado Activo o Inactivo, y formulario de alta o edición. Al cobrar solo aparecen los activos.
+
+El nombre es obligatorio y único.
+
+![Listado de métodos de pago](../ClinicaDental/docs/casos_uso/admin_15_metodos_pago.png)
+
+![Formulario de método de pago](../ClinicaDental/docs/casos_uso/admin_16_metodo_pago_form.png)
+
+## Secretaria
+
+El administrador entra a estas mismas pantallas. El odontólogo solo ve el listado de pacientes y el historial, en lectura.
+
+### CU-S01 — Ver el panel de inicio
+
+El mismo resumen del día que el administrador: citas de hoy, por cobrar, cobrado hoy, pacientes registrados y la tabla de citas del día.
+
+![Inicio de secretaría](../ClinicaDental/docs/casos_uso/secretaria_01_inicio.png)
+
+### CU-S02 — Listar y buscar pacientes
+
+Tabla con CI/NIT, paciente, edad, teléfono, correo, alergias (en rojo) y saldo pendiente (insignia «Debe Bs …»). Se busca por CI/NIT, nombre o teléfono. En cada fila: *Historial clínico*, *Editar*, *Estado de cuenta* y *Reservar cita*.
+
+![Listado de pacientes](../ClinicaDental/docs/casos_uso/secretaria_02_pacientes.png)
+
+![Búsqueda de pacientes](../ClinicaDental/docs/casos_uso/secretaria_02b_pacientes_busqueda.png)
+
+### CU-S03 — Registrar y editar pacientes
+
+1. *Pacientes → Nuevo paciente*.
+2. Datos personales: CI/NIT, nombre, apellido, fecha de nacimiento, sexo, teléfono, correo y dirección. Datos clínicos: antecedentes, alergias, medicamentos y observaciones.
+3. *Guardar*, o *Guardar y reservar cita* para pasar directo a la reserva.
+4. Al guardar se crea el historial clínico del paciente.
+
+El CI/NIT tiene de 5 a 15 caracteres, empieza con número y es único. Nombre y apellido tienen de 2 a 50 letras. El teléfono tiene de 7 a 15 dígitos y puede empezar con +. El correo, si se escribe, tiene formato válido. La fecha de nacimiento no es futura. Antecedentes y observaciones admiten hasta 500 caracteres; alergias y medicamentos, hasta 300.
+
+![Formulario de paciente](../ClinicaDental/docs/casos_uso/secretaria_03_paciente_form.png)
+
+![Paciente registrado](../ClinicaDental/docs/casos_uso/secretaria_03b_paciente_registrado.png)
+
+### CU-S04 — Consultar el historial clínico de un paciente
+
+Ficha con antecedentes, alergias, medicamentos y observaciones. Odontograma histórico (trabajos y extracciones; dentición permanente, temporal o ambas). Lista de consultas con diagnóstico general, diagnósticos y tratamientos por pieza y cara, con estado y subtotal. Lista de citas con estado y motivo, o motivo de cancelación. Hay botón *Imprimir*.
+
+El odontólogo abre la misma ficha desde su menú.
+
+![Historial clínico del paciente](../ClinicaDental/docs/casos_uso/secretaria_04_historial_paciente.png)
+
+### CU-S05 — Reservar una cita
+
+1. *Reservar cita*, o el botón desde un paciente.
+2. Buscar al paciente por nombre o CI (autocompletado).
+3. Elegir la especialidad; se muestra el costo de la consulta.
+4. Elegir el odontólogo entre los que tienen esa especialidad.
+5. Escribir el motivo.
+6. Elegir fecha y un turno libre de 20 minutos.
+7. Elegir el consultorio libre en ese horario.
+8. *Reservar cita*. El resumen muestra fecha y hora de inicio y de fin.
+
+El motivo tiene al menos 5 caracteres. No se reserva en fecha u hora pasada. El odontólogo atiende ese día y ese horario y tiene la especialidad. No puede haber choque de odontólogo, consultorio ni paciente en el mismo horario. El cobro no se hace al reservar: se hace cuando termina la atención.
+
+![Búsqueda del paciente al reservar](../ClinicaDental/docs/casos_uso/secretaria_05_reservar_buscar_paciente.png)
+
+![Reserva con turnos de la especialidad elegida](../ClinicaDental/docs/casos_uso/secretaria_07_reservar_turnos_adicionales.png)
+
+### CU-S06 — Aviso de deuda al reservar
+
+Al elegir un paciente con saldo pendiente aparece el aviso «El paciente tiene un saldo pendiente de Bs …» y el enlace *Ver estado de cuenta*. En el buscador el paciente lleva la insignia «Debe Bs …».
+
+El aviso informa; no impide reservar.
+
+![Paciente con deuda en el buscador de la reserva](../ClinicaDental/docs/casos_uso/secretaria_05_reservar_buscar_paciente.png)
+
+![Aviso de saldo pendiente al reservar](../ClinicaDental/docs/casos_uso/secretaria_06_reservar_aviso_deuda.png)
+
+### CU-S07 — Reservar con turnos adicionales
+
+En la misma pantalla de reserva se elige un *Tratamiento previsto* (sugiere los turnos extra; por ejemplo, una endodoncia birradicular puede sugerir +2) o se escribe la cantidad en *Turnos extra* y el motivo del tiempo adicional. Solo se ofrecen horas en las que los turnos siguientes también están libres. Al reservar se crean esos turnos seguidos a la cita.
+
+Van de 0 a 6 turnos adicionales. Si hay turnos extra, el motivo es obligatorio y tiene al menos 5 caracteres. Esos turnos bloquean la agenda y el consultorio, quedan ligados a la cita original y no se cobran aparte. La confirmación dice «Cita reservada correctamente con N turno(s) adicional(es)».
+
+![Turnos adicionales en la reserva](../ClinicaDental/docs/casos_uso/secretaria_07_reservar_turnos_adicionales.png)
+
+![Cita reservada con turnos adicionales](../ClinicaDental/docs/casos_uso/secretaria_08_cita_reservada.png)
+
+### CU-S08 — Consultar la agenda de citas
+
+*Agenda de citas* filtra por Desde, Hasta, Odontólogo, Estado y Paciente (nombre o CI). La tabla muestra fecha, hora, paciente, especialidad, odontólogo, consultorio, costo de consulta y estado (`Pendiente`, `Finalizada`, `Cancelada`, `No asistió`). Los turnos adicionales aparecen como filas ligadas a su cita. Según el estado, la fila permite agregar un turno, reprogramar, cancelar o marcar «No asistió».
+
+![Agenda de citas](../ClinicaDental/docs/casos_uso/secretaria_09_agenda.png)
+
+![Agenda con filtros aplicados](../ClinicaDental/docs/casos_uso/secretaria_10_agenda_filtrada.png)
+
+### CU-S09 — Cancelar una cita
+
+En la agenda, *Cancelar* abre una ventana con el motivo y el botón *Cancelar cita*.
+
+Solo se cancelan citas `Pendiente` sin consulta iniciada. El motivo es obligatorio. Si la cita tiene turnos adicionales, se cancelan con ella. Un turno adicional también se puede cancelar solo.
+
+![Ventana para cancelar una cita](../ClinicaDental/docs/casos_uso/secretaria_11_modal_cancelar.png)
+
+### CU-S10 — Agregar un turno adicional a una cita ya reservada
+
+En la agenda, *Agregar turno adicional* pide la cantidad (1 a 6) y el motivo, y confirma con *Agregar turno(s)*. El odontólogo puede hacer lo mismo desde la consulta.
+
+Solo sobre la cita original, no sobre un turno adicional, y solo si está `Pendiente` o en atención. Máximo 6 turnos adicionales por cita. El motivo tiene al menos 5 caracteres. Los turnos siguientes tienen que estar libres.
+
+![Ventana de turno adicional](../ClinicaDental/docs/casos_uso/secretaria_12_modal_turno_adicional.png)
+
+### CU-S11 — Reprogramar una cita
+
+En la agenda, *Reprogramar* abre la reserva con la cita actual resaltada. Paciente, especialidad y motivo quedan fijos. Se eligen odontólogo, nueva fecha, turno y consultorio, y se confirma con *Reprogramar*.
+
+Solo citas `Pendiente`. No se reprograma a una fecha u hora pasada. Un turno adicional no se reprograma solo: se mueve la cita original y sus turnos van con ella. La cita anterior queda cancelada con el motivo de reprogramación y se crea una nueva enlazada.
+
+![Reprogramación de una cita](../ClinicaDental/docs/casos_uso/secretaria_13_reprogramar.png)
+
+### CU-S12 — Marcar «No asistió»
+
+En la agenda, el botón de la persona tachada marca *No asistió* sobre una cita pendiente.
+
+Solo citas `Pendiente` y sin consulta iniciada. Si la fila es un turno adicional, la inasistencia se marca en la cita original. El botón está en la columna de acciones de la agenda.
+
+![Acciones de la agenda, incluido No asistió](../ClinicaDental/docs/casos_uso/secretaria_09_agenda.png)
+
+![Agenda filtrada, con las acciones de cada cita](../ClinicaDental/docs/casos_uso/secretaria_10_agenda_filtrada.png)
+
+### CU-S13 — Ver cobros pendientes
+
+*Cobros* lista las consultas finalizadas que todavía tienen saldo: fecha, paciente (enlace a su estado de cuenta), odontólogo, total (consulta más tratamientos), pagado, saldo, estado (`Pendiente` o `Parcial`) y el botón *Cobrar* o *Abonar*. Se busca por paciente o CI. Arriba figura el total general por cobrar.
+
+![Cobros pendientes](../ClinicaDental/docs/casos_uso/secretaria_14_cobros_pendientes.png)
+
+### CU-S14 — Cobrar una consulta y emitir el recibo
+
+1. En *Cobros*, pulsar *Cobrar* o *Abonar*.
+2. La pantalla muestra la prefactura (consulta más tratamientos por pieza), el resumen de la cuenta (total, pagado, saldo) y los pagos anteriores de esa consulta.
+3. El monto viene con el saldo. Se puede bajar para registrar un abono, o usar *Todo* para pagar el saldo completo.
+4. Elegir el método de pago y, si hace falta, observaciones.
+5. *Confirmar pago*.
+6. Se abre el recibo, listo para imprimir, con lo pagado en ese recibo, el saldo anterior y el saldo pendiente.
+7. Si queda saldo, la consulta sigue en *Cobros* como `Parcial` y se puede volver a abonar.
+
+El método de pago es obligatorio y tiene que estar activo. El monto es mayor que cero, con máximo 2 decimales, y no supera el saldo pendiente. Solo se cobran consultas que el odontólogo ya finalizó. Si ya está pagada por completo, no se cobra de nuevo. El saldo se calcula en la base y la consulta se bloquea mientras se registra el pago, para que dos cobros no corran a la vez. Las observaciones admiten hasta 300 caracteres.
+
+![Prefactura antes de cobrar](../ClinicaDental/docs/casos_uso/secretaria_15_cobrar_prefactura.png)
+
+![Pago parcial](../ClinicaDental/docs/casos_uso/secretaria_16_cobrar_pago_parcial.png)
+
+![Recibo de un pago parcial](../ClinicaDental/docs/casos_uso/secretaria_17_recibo_parcial.png)
+
+![Cobro del saldo restante](../ClinicaDental/docs/casos_uso/secretaria_18_cobrar_saldo_restante.png)
+
+![Recibo del pago que salda la consulta](../ClinicaDental/docs/casos_uso/secretaria_19_recibo_pago_total.png)
+
+### CU-S15 — Anular un pago
+
+1. En el recibo, en la pantalla de cobro, en el estado de cuenta o en *Pagos registrados*, pulsar *Anular pago*.
+2. Escribir el motivo en la ventana.
+3. *Anular pago*.
+4. El recibo queda con el sello ANULADO, el motivo, quién anuló y la fecha. El saldo de la consulta se recalcula.
+
+El pago no se borra: queda en estado `Anulado`. El motivo tiene de 5 a 300 caracteres. Un pago ya anulado no se anula otra vez. Solo se anulan pagos en estado `Pagado`. El procedimiento también comprueba que quien anula sea administrador o secretaria. Los anulados no entran en el total pagado ni en el total cobrado. El odontólogo no entra a Cobros.
+
+![Ventana para anular un pago](../ClinicaDental/docs/casos_uso/secretaria_20_modal_anular_pago.png)
+
+![Recibo con el sello de anulado](../ClinicaDental/docs/casos_uso/secretaria_21_recibo_anulado.png)
+
+### CU-S16 — Consultar el estado de cuenta de un paciente
+
+Tres totales: total de consultas, pagado y saldo pendiente. Tabla de consultas con total, pagado, saldo, estado y botón *Pagar saldo*. Historial de pagos (recibo, fecha, consulta, método, quién cobró, saldo anterior, monto, saldo restante y estado), con los anulados tachados y su motivo. Desde aquí también se anula un pago.
+
+![Estado de cuenta del paciente](../ClinicaDental/docs/casos_uso/secretaria_22_estado_cuenta.png)
+
+### CU-S17 — Listar los pagos registrados
+
+*Cobros → Pagos registrados* filtra por Desde y Hasta; por defecto muestra los últimos 30 días. Cada fila tiene número de recibo, fecha, paciente, odontólogo, método, quién cobró, monto, saldo restante y estado, y abre el recibo o la anulación. El pie muestra el total cobrado en el periodo, sin los anulados.
+
+![Pagos registrados](../ClinicaDental/docs/casos_uso/secretaria_23_pagos_registrados.png)
+
+## Odontólogo
+
+### CU-O01 — Ver mi agenda
+
+Al ingresar se abre *Mi agenda* con las citas del día de ese odontólogo: hora y rango (con los turnos adicionales), paciente, CI, especialidad, consultorio, motivo y estado. Los turnos adicionales se ven como tarjetas ligadas a su cita. Se cambia de día con anterior, siguiente, *Hoy* y el selector de fecha. En cada cita: *Iniciar consulta* (o *Continuar consulta* / *Ver consulta*) e *Historial*. En una cita pendiente, el desplegable «Necesito más tiempo (+ turno)» agrega turnos adicionales.
+
+![Agenda del odontólogo](../ClinicaDental/docs/casos_uso/odontologo_01_agenda.png)
+
+### CU-O02 — Iniciar una consulta
+
+En la agenda, *Iniciar consulta* sobre una cita pendiente crea la consulta en estado `En curso`, ligada al historial clínico, y abre la atención con las pestañas *Atención y odontograma* e *Historial del paciente*. Si el paciente tiene alergias, salen en una alerta roja.
+
+Solo citas `Pendiente` asignadas a ese odontólogo. Un turno adicional no genera consulta: se atiende desde la cita original. Si la consulta ya existe, el botón la continúa.
+
+![Consulta recién iniciada](../ClinicaDental/docs/casos_uso/odontologo_02_consulta_inicio.png)
+
+### CU-O03 — Registrar tratamientos en el odontograma
+
+1. Clic en una pieza (notación FDI; dentición permanente, temporal o ambas). Si hace falta, clic en una cara o marcar O, M, D, V, L y P.
+2. Elegir especialidad y tratamiento (con su precio), estado (*Realizado*, *En curso* o *Recomendado*), cantidad y observaciones.
+3. *Agregar a la consulta*.
+4. La prefactura de la derecha se actualiza (consulta más tratamientos). Cada tratamiento se quita con la X. Un tratamiento general (limpieza, flúor) se carga con *Tratamiento general (sin pieza)*.
+
+La pieza tiene que ser válida en FDI. Los tratamientos que piden pieza no se agregan sin ella. Las caras solo admiten O, M, D, V, L o P. La cantidad va de 1 a 100. El odontograma pinta de azul el trabajo de esta consulta, de verde los anteriores y con una X roja las extracciones. Solo se edita mientras la consulta está `En curso`.
+
+![Selección de una pieza en el odontograma](../ClinicaDental/docs/casos_uso/odontologo_03_consulta_seleccionar_pieza.png)
+
+![Odontograma, tratamientos y prefactura](../ClinicaDental/docs/casos_uso/odontologo_04_consulta_odontograma_prefactura.png)
+
+### CU-O04 — Registrar diagnósticos
+
+En la sección *Diagnóstico* de la misma consulta se escribe el diagnóstico general (se guarda mientras se escribe) y se agregan diagnósticos del catálogo, con pieza y observación opcionales. Se quitan con la X.
+
+Un diagnóstico del catálogo no se repite en la misma consulta; para indicar más piezas se usa la observación. El diagnóstico general admite hasta 500 caracteres y, para finalizar, tiene al menos 5.
+
+![Diagnósticos junto a la prefactura de la consulta](../ClinicaDental/docs/casos_uso/odontologo_04_consulta_odontograma_prefactura.png)
+
+### CU-O05 — Pedir más tiempo durante la consulta
+
+Desde la consulta, *Más tiempo*, o el desplegable «Necesito más tiempo (+ turno)» de la agenda, pide la cantidad de turnos (1 a 6) y el motivo, y confirma con *Agregar turno(s)*. Se agregan turnos de 20 minutos seguidos a la cita en curso.
+
+Solo sobre las citas propias. Quedan como parte de la cita, bloquean su agenda y el consultorio, y no se cobran aparte. El motivo tiene al menos 5 caracteres. Máximo 6 por cita.
+
+![Más tiempo en la consulta](../ClinicaDental/docs/casos_uso/odontologo_05_mas_tiempo.png)
+
+### CU-O06 — Ver el historial del paciente durante la consulta
+
+La pestaña *Historial del paciente* dentro de la consulta muestra antecedentes, medicamentos, observaciones y las consultas previas, con diagnósticos y tratamientos. Si es la primera consulta, lo indica.
+
+![Historial dentro de la consulta](../ClinicaDental/docs/casos_uso/odontologo_06_historial_en_consulta.png)
+
+### CU-O07 — Finalizar la consulta
+
+*Finalizar consulta* pide confirmación. La consulta pasa a `Finalizada` y la cita también, junto con sus turnos adicionales. La agenda avisa: «Consulta finalizada. La cita pasó a Secretaría para el cobro.» A partir de ahí la consulta es de solo lectura (*Ver consulta*) y aparece en *Cobros*.
+
+El diagnóstico general es obligatorio: mínimo 5 caracteres y máximo 500. Una consulta finalizada ya no admite cambios de tratamientos ni de diagnósticos.
+
+![Agenda después de finalizar](../ClinicaDental/docs/casos_uso/odontologo_07_agenda_tras_finalizar.png)
+
+![Consulta finalizada, en solo lectura](../ClinicaDental/docs/casos_uso/odontologo_08_consulta_finalizada.png)
+
+### CU-O08 — Consultar pacientes
+
+*Pacientes / historial* usa el mismo listado y el mismo buscador, sin *Nuevo paciente*, *Editar*, *Estado de cuenta* ni *Reservar cita*. Solo queda el botón del historial clínico.
+
+![Pacientes en solo lectura](../ClinicaDental/docs/casos_uso/odontologo_09_pacientes_solo_lectura.png)
+
+### CU-O09 — Consultar el historial clínico de un paciente
+
+La misma ficha de secretaría: datos clínicos, odontograma histórico, consultas y citas.
+
+![Historial clínico visto por el odontólogo](../ClinicaDental/docs/casos_uso/odontologo_10_historial_paciente.png)
+
+### CU-O10 — Acceso restringido a otras áreas
+
+Si abre Cobros, Citas, Usuarios o cualquier panel de secretaría o de administración, ve *Acceso denegado*. Tampoco abre consultas de otro odontólogo.
+
+![Acceso denegado al odontólogo](../ClinicaDental/docs/casos_uso/odontologo_11_acceso_denegado.png)
