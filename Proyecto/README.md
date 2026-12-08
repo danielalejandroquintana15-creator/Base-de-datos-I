@@ -361,15 +361,3 @@ De `06_DatosDemo.sql` (Estado_Clave = Activa):
 | Odontologo | `dr.parada` | `Parada#Demo2026` | Cirugía Oral, Endodoncia, Estética Dental |
 | Secretaria | `lucia.franco` | `Franco#Demo2026` | — |
 
-# Requisitos de la guía que este repositorio no cubre
-
-La guía (`proyecto/README.md` y `rubrica_defensa.md`) evalúa el caso **Hospital "San Juan de Dios"** y pide esta estructura de entrega: `README.md` de integrantes, `fase1/diagrama_clases.png`, `fase1/esquema_relacional.md`, `fase1/normalizacion.md`, `fase2/hospital.sql` y `fase2/informe_consultas.md`. En este repositorio el README del proyecto es este archivo. El esquema, la normalización, el DDL, los datos, las vistas y los procedimientos de la clínica están aquí y en `ClinicaDental/BaseDeDatos/`. No se armó la carpeta `fase1/` ni `fase2/` del hospital.
-
-Además, con lo que hay hoy en el código, no se puede dar por cumplido:
-
-- el diagrama de clases UML (el dibujo es ER Chen);
-- las 15 consultas del hospital y el informe con captura de cada una;
-- hospitalización, salas, camas, recetas, stock de medicamentos, seguros y personal fuera de los tres roles;
-- ON DELETE y ON UPDATE escritos en las 23 claves foráneas (solo `FK_OE_Usuario` y `FK_Horario_Usuario` declaran `ON DELETE CASCADE`);
-- la lista completa de 3 o 4 integrantes;
-- el uso de `Pago.Estado = Reembolsado`: el CHECK lo permite y no hay procedimiento ni pantalla que lo asigne (`CAMBIOS_BD.md`, pregunta 5).
