@@ -1,9 +1,5 @@
 # Clínica Odontológica "Sonríe Odontología Integral"
 
-Documento del proyecto de **INF-312 Base de Datos I** (Universidad Autónoma "Gabriel René Moreno"), actualizado al modelo que está en los scripts de `ClinicaDental/BaseDeDatos`. La guía del curso está en [profjcp/inf312-base-de-datos, carpeta proyecto](https://github.com/profjcp/inf312-base-de-datos/tree/main/proyecto) (`README.md` y `rubrica_defensa.md`). `Proyecto/Avance.md` es la entrega anterior y se conserva.
-
-La fuente de verdad del modelo es `ClinicaDental/BaseDeDatos/01_Tablas.sql` a `06_DatosDemo.sql`. Lo que sigue sale de esos scripts y del código C# del sistema. El caso de la guía del profesor es un hospital; este repositorio implementa la clínica odontológica.
-
 # Integrantes y descripción
 
 ## Integrantes
