@@ -3,8 +3,7 @@
 # Integrantes y descripción
 
 ## Integrantes
-
- *Daniel Alejandro  De la Quintana Amelunge *
+Daniel Alejandro  De la Quintana Amelunge
 
 ## Descripción del problema
 
