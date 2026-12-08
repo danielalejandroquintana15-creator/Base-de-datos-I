@@ -4,7 +4,7 @@
 
 ## Integrantes
 
-El historial de git de este repositorio registra a **Daniel De la Quintana**. La guía pide un grupo de 3 o 4 integrantes; el repositorio no trae esa lista.
+ **Daniel Alejandro  De la Quintana Amelunge **. 
 
 ## Descripción del problema
 
