@@ -14,7 +14,7 @@ ClinicaDental.sln
 ├── ClinicaDental.Datos       → acceso a datos con ADO.NET (Microsoft.Data.SqlClient); SOLO llama procedimientos almacenados
 ├── ClinicaDental.Negocio     → reglas de negocio: validaciones, política y hash de contraseñas (PBKDF2), envío de correos (IEmailService)
 ├── ClinicaDental.Web         → capa de presentación MVC: Controllers + Views (Razor, Bootstrap 5), autenticación por cookies con roles
-└── BaseDeDatos               → 01_Tablas.sql, 02_ProcedimientosAlmacenados.sql, 03_DatosIniciales.sql, 04_Migracion_Iteracion3.sql (solo para bases ya creadas), CAMBIOS_BD.md (cambios respecto a tu script original), original/ClinicaDB_original_Daniel.sql (tu script sin tocar)
+└── BaseDeDatos               → 01_Tablas.sql, 02_ProcedimientosAlmacenados.sql, 03_DatosIniciales.sql, 04_Migracion_Iteracion3.sql (solo para bases ya creadas), 05_Fix_CambioClave.sql (solo si el cambio de contraseña falla en una base ya creada), CAMBIOS_BD.md (cambios respecto a tu script original), original/ClinicaDB_original_Daniel.sql (tu script sin tocar)
 ```
 Flujo: **Vista → Controlador (Web) → BLL (Negocio) → DAL (Datos) → Procedimiento almacenado (SQL Server)**.
 
@@ -30,6 +30,7 @@ Flujo: **Vista → Controlador (Web) → BLL (Negocio) → DAL (Datos) → Proce
    3. `BaseDeDatos/03_DatosIniciales.sql`
 
    *(Si ya tenías `ClinicaDB` creada con la versión anterior y quieres conservar los datos: ejecuta `04_Migracion_Iteracion3.sql` y después `02_ProcedimientosAlmacenados.sql`, en vez de recrear la base.)*
+   *(Si en una base ya creada la pantalla de cambio de contraseña no deja guardar y sale un error de base de datos, ejecuta `05_Fix_CambioClave.sql`: vuelve a crear los 4 objetos que usa ese flujo y no toca datos.)*
 2. **Cadena de conexión:** en `ClinicaDental.Web/appsettings.json`, poné la de tu servidor:
    ```json
    "ClinicaDB": "Server=localhost\\SQLEXPRESS;Database=ClinicaDB;Trusted_Connection=True;TrustServerCertificate=True;"
