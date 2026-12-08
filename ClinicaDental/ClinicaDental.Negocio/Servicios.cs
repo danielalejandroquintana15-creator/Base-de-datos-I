@@ -71,12 +71,14 @@ public class SeguridadBLL
     }
 
     public Resultado CambiarClave(int idUsuario, string actual, string nueva, string confirmacion)
-    {
-        var u = _dal.ObtenerPorId(idUsuario);
-        if (u == null) return Resultado.Error("Usuario no encontrado.");
-        if (!HashClave.Verificar(actual ?? "", u.Clave)) return Resultado.Error("La contraseña actual no es correcta.");
-        return EstablecerClaveDefinitiva(u, nueva, confirmacion, actual);
-    }
+        // Seguro.Ejecutar: si la base de datos falla (SP inexistente o desactualizado, etc.) se muestra el mensaje en la pantalla en vez de un error 500.
+        => Seguro.Ejecutar(() =>
+        {
+            var u = _dal.ObtenerPorId(idUsuario);
+            if (u == null) return Resultado.Error("Usuario no encontrado.");
+            if (!HashClave.Verificar(actual ?? "", u.Clave)) return Resultado.Error("La contraseña actual no es correcta.");
+            return EstablecerClaveDefinitiva(u, nueva, confirmacion, actual);
+        });
 
     private Resultado EstablecerClaveDefinitiva(Usuario u, string nueva, string confirmacion, string? actual)
     {
@@ -114,9 +116,12 @@ public class SeguridadBLL
 
     public Resultado RestablecerConToken(string token, string nueva, string confirmacion)
     {
-        var u = ValidarToken(token);
-        if (u == null) return Resultado.Error("El enlace no es válido o ya venció. Solicite uno nuevo.");
-        return EstablecerClaveDefinitiva(u, nueva, confirmacion, null); // también desbloquea la cuenta
+        return Seguro.Ejecutar(() =>
+        {
+            var u = ValidarToken(token);
+            if (u == null) return Resultado.Error("El enlace no es válido o ya venció. Solicite uno nuevo.");
+            return EstablecerClaveDefinitiva(u, nueva, confirmacion, null); // también desbloquea la cuenta
+        });
     }
 
     private async Task EnviarSinFallar(string para, string asunto, string html)
